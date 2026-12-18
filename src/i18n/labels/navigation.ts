@@ -4,6 +4,7 @@ const navigation = {
   series: "Series",
   collection: "Mi colección",
   ranking: "Ranking",
+  watchlist: "Ver próximamente",
   profile: "Mi perfil",
   signOut: "Cerrar sesión",
   searchPlaceholder: "Buscar películas y series...",

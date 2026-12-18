@@ -17,6 +17,8 @@ function Detail() {
     getEntry,
     getGlobalRating,
     getCommentsForMedia,
+    isInWatchlist,
+    toggleWatchlist,
     markAsWatched,
     rateMedia,
     deleteRating,
@@ -55,6 +57,16 @@ function Detail() {
     validMediaType && numericId
       ? getCommentsForMedia(validMediaType, numericId)
       : [];
+
+  const inWatchlist =
+    validMediaType && numericId
+      ? isInWatchlist(validMediaType, numericId)
+      : false;
+
+  const handleToggleWatchlist = () => {
+    if (!detail) return;
+    void toggleWatchlist(toMediaSnapshot(detail));
+  };
 
   const handleMarkAsWatchedAndOpenRating = () => {
     if (!detail) return;
@@ -98,10 +110,12 @@ function Detail() {
       entry={entry}
       globalRating={globalRating}
       comments={comments}
+      inWatchlist={inWatchlist}
       isRatingModalOpen={isRatingModalOpen}
       onBack={() => navigate(-1)}
       onRetry={retry}
       onCreateProfile={() => navigate("/profile")}
+      onToggleWatchlist={handleToggleWatchlist}
       onMarkAsWatchedAndOpenRating={handleMarkAsWatchedAndOpenRating}
       onOpenRatingModal={() => setIsRatingModalOpen(true)}
       onCloseRatingModal={() => setIsRatingModalOpen(false)}

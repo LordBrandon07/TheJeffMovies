@@ -5,8 +5,7 @@ import { breakpoints, colors, radius, spacing } from "@design/tokens";
 const StyledProfilePage = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${spacing.s300};
-  max-width: 820px;
+  gap: ${spacing.s400};
 `;
 
 const StyledHeader = styled.div`

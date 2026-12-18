@@ -13,6 +13,8 @@ type CatalogCategory = "popular" | "upcoming";
 
 type CatalogWatchFilter = "all" | "unwatched" | "watched";
 
+type WatchlistSort = "recent" | "oldest" | "title";
+
 export type {
   CatalogCategory,
   CatalogWatchFilter,
@@ -21,4 +23,5 @@ export type {
   MediaType,
   RankingOrder,
   RankingScope,
+  WatchlistSort,
 };

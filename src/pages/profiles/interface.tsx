@@ -1,7 +1,10 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { Edit3, LogOut } from "lucide-react";
 
 import { ProfileAvatar } from "@components/feedback/ProfileAvatar";
 import { ProfileFormModal } from "@components/modals/ProfileFormModal";
+import { WatchlistSection } from "@components/watchlist/WatchlistSection";
 import { labels } from "@i18n/labels";
 import type { ICollectionStats } from "@ptypes/collection.types";
 import type { IProfile, IProfileInput } from "@ptypes/profile.types";
@@ -45,6 +48,15 @@ function ProfilesUI({
   onSubmitProfile,
   onSignOut,
 }: IProfilesUIProps) {
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (hash === "#ver-proximamente") {
+      const target = document.getElementById("ver-proximamente");
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [hash]);
+
   return (
     <StyledProfilePage>
       <StyledHeader>
@@ -110,6 +122,8 @@ function ProfilesUI({
           </StyledActionsRow>
         </StyledProfileCard>
       )}
+
+      <WatchlistSection />
 
       <ProfileFormModal
         isOpen={isModalOpen}

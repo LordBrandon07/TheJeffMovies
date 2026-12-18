@@ -11,6 +11,7 @@ interface IMediaSnapshot {
   releaseDate: string;
   overview: string;
   originalLanguage: string;
+  genres?: string[];
 }
 
 interface IUserMediaEntry {
@@ -25,6 +26,7 @@ interface IUserMediaEntry {
   releaseDate: string;
   overview: string;
   originalLanguage: string;
+  genres?: string[];
   watched: boolean;
   rating: number | null;
   comment: string;
@@ -38,6 +40,19 @@ interface IWatchedRecord {
   mediaKey: string;
   media: IMediaSnapshot;
   watchedAt: string;
+}
+
+interface IWatchlistRecord {
+  profileId: string;
+  mediaKey: string;
+  media: IMediaSnapshot;
+  addedAt: string;
+}
+
+interface IWatchlistEntry extends IMediaSnapshot {
+  key: string;
+  profileId: string;
+  addedAt: string;
 }
 
 interface IRatingRecord {
@@ -102,6 +117,7 @@ interface ICollectionStats {
 interface ICommunityState {
   currentProfile: IProfile | null;
   watched: Record<string, IWatchedRecord>;
+  watchlist: Record<string, IWatchlistRecord>;
   ratingsByMedia: Record<string, Record<string, IRatingRecord>>;
   globalRatings: Record<string, IGlobalRatingSummary>;
   comments: IGlobalComment[];
@@ -118,4 +134,6 @@ export type {
   IRatingRecord,
   IUserMediaEntry,
   IWatchedRecord,
+  IWatchlistEntry,
+  IWatchlistRecord,
 };

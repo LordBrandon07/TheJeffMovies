@@ -7,6 +7,7 @@ import { home } from "./home";
 import { navigation } from "./navigation";
 import { profiles } from "./profiles";
 import { ranking } from "./ranking";
+import { watchlist } from "./watchlist";
 
 const labels = {
   auth,
@@ -18,6 +19,7 @@ const labels = {
   navigation,
   profiles,
   ranking,
+  watchlist,
 };
 
 type Labels = typeof labels;

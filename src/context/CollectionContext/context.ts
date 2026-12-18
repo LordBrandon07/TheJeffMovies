@@ -9,6 +9,7 @@ import type {
   IMediaSnapshot,
   IRateMediaInput,
   IUserMediaEntry,
+  IWatchlistEntry,
 } from "@ptypes/collection.types";
 
 interface ICollectionContextValue {
@@ -16,6 +17,8 @@ interface ICollectionContextValue {
   watchedEntries: IUserMediaEntry[];
   watchedMovies: IUserMediaEntry[];
   watchedSeries: IUserMediaEntry[];
+  watchlistEntries: IWatchlistEntry[];
+  watchlistCount: number;
   pendingRating: IUserMediaEntry[];
   bestRated: IUserMediaEntry[];
   worstRated: IUserMediaEntry[];
@@ -26,6 +29,7 @@ interface ICollectionContextValue {
     mediaType: MediaType,
     mediaId: number,
   ) => IUserMediaEntry | undefined;
+  isInWatchlist: (mediaType: MediaType, mediaId: number) => boolean;
   getGlobalRating: (
     mediaType: MediaType,
     mediaId: number,
@@ -35,6 +39,9 @@ interface ICollectionContextValue {
     mediaId: number,
   ) => IGlobalComment[];
   markAsWatched: (media: IMediaSnapshot) => Promise<void>;
+  addToWatchlist: (media: IMediaSnapshot) => Promise<void>;
+  removeFromWatchlist: (mediaType: MediaType, mediaId: number) => Promise<void>;
+  toggleWatchlist: (media: IMediaSnapshot) => Promise<boolean>;
   rateMedia: (input: IRateMediaInput) => Promise<void>;
   deleteRating: (mediaType: MediaType, mediaId: number) => Promise<void>;
   removeFromWatched: (mediaType: MediaType, mediaId: number) => Promise<void>;

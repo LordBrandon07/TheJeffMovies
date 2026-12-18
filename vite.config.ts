@@ -13,9 +13,14 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const clerkSecretKey =
     env.CLERK_SECRET_KEY || process.env.CLERK_SECRET_KEY || "";
+  const databaseUrl = env.DATABASE_URL || process.env.DATABASE_URL || "";
 
   return {
-    plugins: [react(), tsconfigPaths(), localApiPlugin({ clerkSecretKey })],
+    plugins: [
+      react(),
+      tsconfigPaths(),
+      localApiPlugin({ clerkSecretKey, databaseUrl }),
+    ],
     server: {
       open: true,
       port: 3000,

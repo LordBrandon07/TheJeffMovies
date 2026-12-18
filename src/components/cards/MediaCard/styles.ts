@@ -1,8 +1,13 @@
 import { Link } from "react-router-dom";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 
 import { colors, radius, spacing } from "@design/tokens";
 import type { MediaType } from "@enums/media";
+
+const popIn = keyframes`
+  0% { opacity: 0; transform: translateY(6px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+`;
 
 const StyledCard = styled(Link)`
   display: flex;
@@ -59,16 +64,25 @@ const StyledPosterFallback = styled.div`
   font-size: 0.8125rem;
 `;
 
-const StyledTopBadges = styled.div`
+const StyledBottomScrim = styled.div`
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.82), transparent);
+  pointer-events: none;
+`;
+
+const StyledTopRow = styled.div`
   position: absolute;
   top: ${spacing.s100};
   left: ${spacing.s100};
   right: ${spacing.s100};
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: ${spacing.s050};
-  pointer-events: none;
 `;
 
 const StyledTypeBadge = styled.span<{ $mediaType: MediaType }>`
@@ -83,6 +97,51 @@ const StyledTypeBadge = styled.span<{ $mediaType: MediaType }>`
   color: ${({ $mediaType }) =>
     $mediaType === "movie" ? "#7fffff" : "#e9d5ff"};
   border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+`;
+
+const StyledBookmarkButton = styled.button<{ $active: boolean }>`
+  width: 32px;
+  height: 32px;
+  border-radius: ${radius.full};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  border: 1px solid
+    ${({ $active }) =>
+      $active ? "rgba(0, 255, 255, 0.7)" : "rgba(255, 255, 255, 0.24)"};
+  background-color: ${({ $active }) =>
+    $active ? "rgba(0, 255, 255, 0.2)" : "rgba(0, 0, 0, 0.66)"};
+  color: ${({ $active }) => ($active ? "#00ffff" : "#ffffff")};
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+
+  &:hover {
+    transform: scale(1.1);
+    border-color: #00ffff;
+    color: #00ffff;
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+`;
+
+const StyledBottomRow = styled.div`
+  position: absolute;
+  bottom: ${spacing.s100};
+  left: ${spacing.s100};
+  right: ${spacing.s100};
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${spacing.s050};
+  pointer-events: none;
 `;
 
 const StyledGlobalScoreBadge = styled.span<{ $hasScore: boolean }>`
@@ -99,6 +158,16 @@ const StyledGlobalScoreBadge = styled.span<{ $hasScore: boolean }>`
   border: 1px solid
     ${({ $hasScore }) =>
       $hasScore ? "rgba(0, 255, 255, 0.42)" : "rgba(255, 255, 255, 0.14)"};
+`;
+
+const StyledFeedbackToast = styled.span`
+  padding: 3px 8px;
+  border-radius: ${radius.sm};
+  font-size: 0.6875rem;
+  font-weight: 700;
+  background-color: #00ffff;
+  color: #000000;
+  animation: ${popIn} 0.18s ease;
 `;
 
 const StyledBody = styled.div`
@@ -142,7 +211,11 @@ const StyledStatusLabel = styled.span<{ $tone: "rated" | "pending" | "none" }>`
 
 export {
   StyledBody,
+  StyledBookmarkButton,
+  StyledBottomRow,
+  StyledBottomScrim,
   StyledCard,
+  StyledFeedbackToast,
   StyledGlobalScoreBadge,
   StyledMetaRow,
   StyledPosterBox,
@@ -150,6 +223,6 @@ export {
   StyledPosterImg,
   StyledStatusLabel,
   StyledTitle,
-  StyledTopBadges,
+  StyledTopRow,
   StyledTypeBadge,
 };

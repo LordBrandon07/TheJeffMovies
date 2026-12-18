@@ -10,12 +10,15 @@ import type {
   IMediaSnapshot,
   IRateMediaInput,
   IUserMediaEntry,
+  IWatchlistEntry,
 } from "@ptypes/collection.types";
 import {
+  addToWatchlistApi,
   createCommentApi,
   deleteCommentApi,
   deleteRatingApi,
   markWatchedApi,
+  removeFromWatchlistApi,
   removeWatchedApi,
   updateCommentApi,
   upsertRatingApi,
@@ -93,11 +96,35 @@ function CollectionProvider({ children }: { children: ReactNode }) {
     return map;
   }, [entries]);
 
+  const watchlistEntries = useMemo<IWatchlistEntry[]>(() => {
+    if (!activeProfileId) return [];
+    const map = communityState.watchlist ?? {};
+    return Object.values(map)
+      .map((record) => ({
+        ...record.media,
+        key: record.mediaKey,
+        profileId: activeProfileId,
+        addedAt: record.addedAt,
+      }))
+      .sort((a, b) => b.addedAt.localeCompare(a.addedAt));
+  }, [activeProfileId, communityState.watchlist]);
+
+  const watchlistKeySet = useMemo(() => {
+    return new Set(watchlistEntries.map((item) => item.key));
+  }, [watchlistEntries]);
+
   const getEntry = useCallback(
     (mediaType: MediaType, mediaId: number): IUserMediaEntry | undefined => {
       return entryMap.get(buildMediaKey(mediaType, mediaId));
     },
     [entryMap],
+  );
+
+  const isInWatchlist = useCallback(
+    (mediaType: MediaType, mediaId: number): boolean => {
+      return watchlistKeySet.has(buildMediaKey(mediaType, mediaId));
+    },
+    [watchlistKeySet],
   );
 
   const getGlobalRating = useCallback(
@@ -124,6 +151,39 @@ function CollectionProvider({ children }: { children: ReactNode }) {
       applyCommunityState(state);
     },
     [getAuthToken, applyCommunityState],
+  );
+
+  const addToWatchlist = useCallback(
+    async (media: IMediaSnapshot) => {
+      const token = await getAuthToken();
+      if (!token) return;
+      const { state } = await addToWatchlistApi(token, media);
+      applyCommunityState(state);
+    },
+    [getAuthToken, applyCommunityState],
+  );
+
+  const removeFromWatchlist = useCallback(
+    async (mediaType: MediaType, mediaId: number) => {
+      const token = await getAuthToken();
+      if (!token) return;
+      const { state } = await removeFromWatchlistApi(token, mediaType, mediaId);
+      applyCommunityState(state);
+    },
+    [getAuthToken, applyCommunityState],
+  );
+
+  const toggleWatchlist = useCallback(
+    async (media: IMediaSnapshot): Promise<boolean> => {
+      const key = buildMediaKey(media.mediaType, media.mediaId);
+      if (watchlistKeySet.has(key)) {
+        await removeFromWatchlist(media.mediaType, media.mediaId);
+        return false;
+      }
+      await addToWatchlist(media);
+      return true;
+    },
+    [watchlistKeySet, addToWatchlist, removeFromWatchlist],
   );
 
   const rateMedia = useCallback(
@@ -291,6 +351,8 @@ function CollectionProvider({ children }: { children: ReactNode }) {
       watchedEntries,
       watchedMovies,
       watchedSeries,
+      watchlistEntries,
+      watchlistCount: watchlistEntries.length,
       pendingRating,
       bestRated,
       worstRated,
@@ -298,9 +360,13 @@ function CollectionProvider({ children }: { children: ReactNode }) {
       globalWorstRated,
       stats,
       getEntry,
+      isInWatchlist,
       getGlobalRating,
       getCommentsForMedia,
       markAsWatched,
+      addToWatchlist,
+      removeFromWatchlist,
+      toggleWatchlist,
       rateMedia,
       deleteRating,
       removeFromWatched,
@@ -313,6 +379,7 @@ function CollectionProvider({ children }: { children: ReactNode }) {
       watchedEntries,
       watchedMovies,
       watchedSeries,
+      watchlistEntries,
       pendingRating,
       bestRated,
       worstRated,
@@ -320,9 +387,13 @@ function CollectionProvider({ children }: { children: ReactNode }) {
       globalWorstRated,
       stats,
       getEntry,
+      isInWatchlist,
       getGlobalRating,
       getCommentsForMedia,
       markAsWatched,
+      addToWatchlist,
+      removeFromWatchlist,
+      toggleWatchlist,
       rateMedia,
       deleteRating,
       removeFromWatched,

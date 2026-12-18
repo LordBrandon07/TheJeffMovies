@@ -78,6 +78,28 @@ function markWatchedApi(
   });
 }
 
+function addToWatchlistApi(
+  token: string | null,
+  media: IMediaSnapshot,
+): Promise<{ state: ICommunityState }> {
+  return apiRequest<{ state: ICommunityState }>("/api/watchlist", token, {
+    method: "POST",
+    body: JSON.stringify({ media }),
+  });
+}
+
+function removeFromWatchlistApi(
+  token: string | null,
+  mediaType: MediaType,
+  mediaId: number,
+): Promise<{ state: ICommunityState }> {
+  return apiRequest<{ state: ICommunityState }>(
+    `/api/watchlist/${mediaType}/${mediaId}`,
+    token,
+    { method: "DELETE" },
+  );
+}
+
 function removeWatchedApi(
   token: string | null,
   mediaType: MediaType,
@@ -156,11 +178,13 @@ function deleteCommentApi(
 }
 
 export {
+  addToWatchlistApi,
   createCommentApi,
   deleteCommentApi,
   deleteRatingApi,
   fetchCommunityState,
   markWatchedApi,
+  removeFromWatchlistApi,
   removeWatchedApi,
   syncMyProfileApi,
   updateCommentApi,

@@ -11,7 +11,7 @@ export default [
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["vite-plugins/**/*.mjs"],
+    files: ["vite-plugins/**/*.mjs", "server/**/*.mjs", "api/**/*.mjs"],
     languageOptions: {
       ecmaVersion: 2022,
       globals: globals.node,

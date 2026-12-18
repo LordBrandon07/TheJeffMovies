@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet } from "react-router-dom";
 import {
+  Bookmark,
   LogOut,
   Menu,
   Monitor,
@@ -164,6 +165,13 @@ function AppLayout() {
                     <User size={15} />
                     {labels.navigation.profile}
                   </StyledMenuLink>
+                  <StyledMenuLink
+                    to="/profile#ver-proximamente"
+                    onClick={() => setUserMenuOpen(false)}
+                  >
+                    <Bookmark size={15} />
+                    {labels.navigation.watchlist}
+                  </StyledMenuLink>
                   <StyledMenuAction
                     type="button"
                     onClick={() => {
@@ -221,6 +229,12 @@ function AppLayout() {
               onClick={() => setMobileMenuOpen(false)}
             >
               {labels.navigation.profile}
+            </StyledNavLink>
+            <StyledNavLink
+              to="/profile#ver-proximamente"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {labels.navigation.watchlist}
             </StyledNavLink>
           </StyledMobileDrawer>
         )}

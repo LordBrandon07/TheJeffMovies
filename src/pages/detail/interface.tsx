@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import {
   ArrowLeft,
+  Bookmark,
+  BookmarkPlus,
   Calendar,
   CheckCircle2,
   Clock,
@@ -103,10 +105,12 @@ interface IDetailUIProps {
   entry?: IUserMediaEntry;
   globalRating: IGlobalRatingSummary;
   comments: IGlobalComment[];
+  inWatchlist: boolean;
   isRatingModalOpen: boolean;
   onBack: () => void;
   onRetry: () => void;
   onCreateProfile: () => void;
+  onToggleWatchlist: () => void;
   onMarkAsWatchedAndOpenRating: () => void;
   onOpenRatingModal: () => void;
   onCloseRatingModal: () => void;
@@ -129,10 +133,12 @@ function DetailUI({
   entry,
   globalRating,
   comments,
+  inWatchlist,
   isRatingModalOpen,
   onBack,
   onRetry,
   onCreateProfile,
+  onToggleWatchlist,
   onMarkAsWatchedAndOpenRating,
   onOpenRatingModal,
   onCloseRatingModal,
@@ -414,13 +420,28 @@ function DetailUI({
 
               <StyledActionsRow>
                 {!isWatched && (
-                  <StyledPrimaryBtn
-                    type="button"
-                    onClick={onMarkAsWatchedAndOpenRating}
-                  >
-                    <Eye size={18} />
-                    {labels.detail.markAsWatched}
-                  </StyledPrimaryBtn>
+                  <>
+                    <StyledPrimaryBtn
+                      type="button"
+                      onClick={onMarkAsWatchedAndOpenRating}
+                    >
+                      <Eye size={18} />
+                      {labels.detail.markAsWatched}
+                    </StyledPrimaryBtn>
+                    <StyledSecondaryBtn
+                      type="button"
+                      onClick={onToggleWatchlist}
+                    >
+                      {inWatchlist ? (
+                        <Bookmark size={16} fill="currentColor" />
+                      ) : (
+                        <BookmarkPlus size={16} />
+                      )}
+                      {inWatchlist
+                        ? labels.watchlist.detailRemove
+                        : labels.watchlist.detailAdd}
+                    </StyledSecondaryBtn>
+                  </>
                 )}
 
                 {isWatched && (

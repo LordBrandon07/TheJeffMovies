@@ -20,6 +20,7 @@ import { ProfileContext, type IProfileContextValue } from "./context";
 const EMPTY_STATE: ICommunityState = {
   currentProfile: null,
   watched: {},
+  watchlist: {},
   ratingsByMedia: {},
   globalRatings: {},
   comments: [],
