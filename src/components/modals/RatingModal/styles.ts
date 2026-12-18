@@ -141,7 +141,7 @@ const StyledScoreInput = styled.input`
 const StyledSlider = styled.input`
   flex: 1;
   min-width: 160px;
-  accent-color: #f5b301;
+  accent-color: ${colors.accentPrimary};
   cursor: pointer;
 `;
 

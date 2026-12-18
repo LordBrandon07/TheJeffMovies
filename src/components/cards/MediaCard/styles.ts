@@ -7,20 +7,11 @@ import type { MediaType } from "@enums/media";
 const StyledCard = styled(Link)`
   display: flex;
   flex-direction: column;
-  border-radius: ${radius.lg};
-  overflow: hidden;
-  background-color: ${colors.bgSecondary};
-  border: 1px solid ${colors.borderSubtle};
-  transition:
-    transform 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    background-color 0.25s ease;
+  gap: ${spacing.s100};
+  transition: transform 0.22s ease;
 
   &:hover {
     transform: translateY(-4px);
-    border-color: ${colors.borderStrong};
-    box-shadow: ${colors.cardShadow};
   }
 `;
 
@@ -28,8 +19,18 @@ const StyledPosterBox = styled.div`
   position: relative;
   width: 100%;
   aspect-ratio: 2 / 3;
+  border-radius: ${radius.md};
   background: linear-gradient(160deg, ${colors.bgSurface}, ${colors.bgPrimary});
+  border: 1px solid ${colors.borderSubtle};
   overflow: hidden;
+  transition:
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+
+  ${StyledCard}:hover & {
+    border-color: ${colors.accentPrimary};
+    box-shadow: ${colors.cardShadow};
+  }
 `;
 
 const StyledPosterImg = styled.img`
@@ -37,10 +38,10 @@ const StyledPosterImg = styled.img`
   height: 100%;
   object-fit: cover;
   display: block;
-  transition: transform 0.35s ease;
+  transition: transform 0.4s ease;
 
   ${StyledCard}:hover & {
-    transform: scale(1.03);
+    transform: scale(1.04);
   }
 `;
 
@@ -71,17 +72,16 @@ const StyledTopBadges = styled.div`
 `;
 
 const StyledTypeBadge = styled.span<{ $mediaType: MediaType }>`
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: ${radius.sm};
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   backdrop-filter: blur(8px);
-  background-color: ${({ $mediaType }) =>
-    $mediaType === "movie" ? colors.movieBadgeBg : colors.tvBadgeBg};
+  background-color: ${colors.posterBadgeBg};
   color: ${({ $mediaType }) =>
-    $mediaType === "movie" ? colors.movieBadgeText : colors.tvBadgeText};
+    $mediaType === "movie" ? "#7fffff" : "#e9d5ff"};
   border: 1px solid rgba(255, 255, 255, 0.14);
 `;
 
@@ -89,25 +89,23 @@ const StyledGlobalScoreBadge = styled.span<{ $hasScore: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: ${radius.sm};
-  font-size: 0.72rem;
+  font-size: 0.6875rem;
   font-weight: 700;
   backdrop-filter: blur(8px);
   background-color: ${colors.posterBadgeBg};
-  color: ${({ $hasScore }) => ($hasScore ? "#f5b301" : "#e2e8f0")};
+  color: ${({ $hasScore }) => ($hasScore ? "#00ffff" : "#d4d4d8")};
   border: 1px solid
     ${({ $hasScore }) =>
-      $hasScore ? "rgba(245, 179, 1, 0.45)" : "rgba(255, 255, 255, 0.18)"};
+      $hasScore ? "rgba(0, 255, 255, 0.42)" : "rgba(255, 255, 255, 0.14)"};
 `;
 
 const StyledBody = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${spacing.s050};
-  padding: ${spacing.s150};
-  flex: 1;
-  justify-content: space-between;
+  gap: 3px;
+  padding: 0 2px;
 `;
 
 const StyledTitle = styled.h3`
@@ -116,7 +114,7 @@ const StyledTitle = styled.h3`
   line-height: 1.3;
   color: ${colors.textPrimary};
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 `;
@@ -126,7 +124,6 @@ const StyledMetaRow = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: ${spacing.s075};
-  margin-top: ${spacing.s050};
   font-size: 0.75rem;
   color: ${colors.textMuted};
 `;
@@ -135,9 +132,9 @@ const StyledStatusLabel = styled.span<{ $tone: "rated" | "pending" | "none" }>`
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   color: ${({ $tone }) => {
-    if ($tone === "rated") return colors.successText;
+    if ($tone === "rated") return colors.accentPrimary;
     if ($tone === "pending") return colors.warningText;
     return colors.textMuted;
   }};

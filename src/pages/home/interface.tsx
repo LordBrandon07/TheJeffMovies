@@ -12,9 +12,6 @@ import {
   StyledHeroSubtitle,
   StyledHeroTitle,
   StyledHome,
-  StyledNoticeButton,
-  StyledNoticeText,
-  StyledProfileNotice,
   StyledRetryButton,
 } from "./styles";
 
@@ -23,8 +20,6 @@ interface IHomeUIProps {
   filter: MediaFilter;
   onQueryChange: (value: string) => void;
   onFilterChange: (filter: MediaFilter) => void;
-  hasActiveProfile: boolean;
-  onCreateProfileClick: () => void;
   missingCredentials: boolean;
   isLoading: boolean;
   errorMessage: string | null;
@@ -41,8 +36,6 @@ function HomeUI({
   filter,
   onQueryChange,
   onFilterChange,
-  hasActiveProfile,
-  onCreateProfileClick,
   missingCredentials,
   isLoading,
   errorMessage,
@@ -66,18 +59,6 @@ function HomeUI({
           onFilterChange={onFilterChange}
         />
       </StyledHero>
-
-      {!hasActiveProfile && (
-        <StyledProfileNotice>
-          <StyledNoticeText>
-            <strong>{labels.home.noProfileTitle}</strong>
-            <span>{labels.home.noProfileDescription}</span>
-          </StyledNoticeText>
-          <StyledNoticeButton type="button" onClick={onCreateProfileClick}>
-            {labels.home.noProfileAction}
-          </StyledNoticeButton>
-        </StyledProfileNotice>
-      )}
 
       {missingCredentials && <ApiSetupBanner />}
 

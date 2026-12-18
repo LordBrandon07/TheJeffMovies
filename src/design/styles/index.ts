@@ -6,80 +6,80 @@ const GlobalStyles = createGlobalStyle`
   :root,
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --color-bg-primary: #0b0e14;
-    --color-bg-secondary: #121722;
-    --color-bg-surface: #181f2e;
-    --color-bg-elevated: #20293d;
-    --color-bg-header: rgba(11, 14, 20, 0.88);
-    --color-bg-overlay: rgba(7, 10, 16, 0.84);
-    --color-surface-hover: #242e44;
-    --color-border-subtle: rgba(148, 163, 184, 0.14);
-    --color-border-strong: rgba(148, 163, 184, 0.28);
-    --color-text-primary: #f8fafc;
-    --color-text-secondary: #cbd5e1;
-    --color-text-muted: #94a3b8;
-    --color-accent-primary: #f5b301;
-    --color-accent-hover: #ffca2c;
-    --color-accent-soft: rgba(245, 179, 1, 0.15);
-    --color-accent-text-on: #0b0e14;
-    --color-movie-badge-bg: rgba(59, 130, 246, 0.24);
-    --color-movie-badge-text: #bfdbfe;
+    --color-bg-primary: #000000;
+    --color-bg-secondary: #0d0d0d;
+    --color-bg-surface: #161616;
+    --color-bg-elevated: #1f1f1f;
+    --color-bg-header: rgba(0, 0, 0, 0.88);
+    --color-bg-overlay: rgba(0, 0, 0, 0.82);
+    --color-surface-hover: #262626;
+    --color-border-subtle: rgba(255, 255, 255, 0.08);
+    --color-border-strong: rgba(255, 255, 255, 0.18);
+    --color-text-primary: #ffffff;
+    --color-text-secondary: #d4d4d8;
+    --color-text-muted: #8e8e93;
+    --color-accent-primary: #00ffff;
+    --color-accent-hover: #4dfdfd;
+    --color-accent-soft: rgba(0, 255, 255, 0.12);
+    --color-accent-text-on: #000000;
+    --color-movie-badge-bg: rgba(0, 255, 255, 0.16);
+    --color-movie-badge-text: #7fffff;
     --color-tv-badge-bg: rgba(168, 85, 247, 0.24);
     --color-tv-badge-text: #e9d5ff;
-    --color-success: #22c55e;
-    --color-success-soft: rgba(34, 197, 94, 0.15);
-    --color-success-text: #4ade80;
+    --color-success: #10b981;
+    --color-success-soft: rgba(16, 185, 129, 0.14);
+    --color-success-text: #34d399;
     --color-warning: #f59e0b;
-    --color-warning-soft: rgba(245, 158, 11, 0.16);
+    --color-warning-soft: rgba(245, 158, 11, 0.14);
     --color-warning-text: #fcd34d;
     --color-danger: #ef4444;
-    --color-danger-soft: rgba(239, 68, 68, 0.15);
+    --color-danger-soft: rgba(239, 68, 68, 0.14);
     --color-danger-text: #fca5a5;
-    --color-card-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
-    --color-hero-overlay-start: rgba(11, 14, 20, 0.96);
-    --color-hero-overlay-mid: rgba(11, 14, 20, 0.82);
-    --color-hero-overlay-end: rgba(11, 14, 20, 0.92);
-    --color-score-bar-bg: #0b0e14;
-    --color-poster-badge-bg: rgba(11, 14, 20, 0.88);
+    --color-card-shadow: 0 18px 36px rgba(0, 0, 0, 0.72);
+    --color-hero-overlay-start: rgba(0, 0, 0, 0.96);
+    --color-hero-overlay-mid: rgba(0, 0, 0, 0.8);
+    --color-hero-overlay-end: rgba(0, 0, 0, 0.94);
+    --color-score-bar-bg: #1f1f1f;
+    --color-poster-badge-bg: rgba(0, 0, 0, 0.84);
   }
 
   :root[data-theme="light"] {
     color-scheme: light;
-    --color-bg-primary: #f3f5f9;
+    --color-bg-primary: #f7f8fa;
     --color-bg-secondary: #ffffff;
-    --color-bg-surface: #e9eef5;
-    --color-bg-elevated: #dfe6f0;
+    --color-bg-surface: #eef0f4;
+    --color-bg-elevated: #e4e7ed;
     --color-bg-header: rgba(255, 255, 255, 0.92);
-    --color-bg-overlay: rgba(15, 23, 42, 0.56);
-    --color-surface-hover: #d8e1ed;
-    --color-border-subtle: rgba(15, 23, 42, 0.1);
-    --color-border-strong: rgba(15, 23, 42, 0.22);
-    --color-text-primary: #0f172a;
-    --color-text-secondary: #334155;
-    --color-text-muted: #526074;
-    --color-accent-primary: #c48400;
-    --color-accent-hover: #a86f00;
-    --color-accent-soft: rgba(196, 132, 0, 0.14);
+    --color-bg-overlay: rgba(10, 10, 10, 0.56);
+    --color-surface-hover: #dde1e8;
+    --color-border-subtle: rgba(10, 10, 10, 0.08);
+    --color-border-strong: rgba(10, 10, 10, 0.2);
+    --color-text-primary: #0a0a0a;
+    --color-text-secondary: #27272a;
+    --color-text-muted: #52525b;
+    --color-accent-primary: #00838f;
+    --color-accent-hover: #006972;
+    --color-accent-soft: rgba(0, 131, 143, 0.12);
     --color-accent-text-on: #ffffff;
-    --color-movie-badge-bg: rgba(37, 99, 235, 0.15);
-    --color-movie-badge-text: #1d4ed8;
-    --color-tv-badge-bg: rgba(126, 34, 206, 0.15);
-    --color-tv-badge-text: #7e22ce;
-    --color-success: #15803d;
-    --color-success-soft: rgba(22, 163, 74, 0.14);
-    --color-success-text: #166534;
+    --color-movie-badge-bg: rgba(0, 131, 143, 0.14);
+    --color-movie-badge-text: #006064;
+    --color-tv-badge-bg: rgba(126, 34, 206, 0.14);
+    --color-tv-badge-text: #6b21a8;
+    --color-success: #047857;
+    --color-success-soft: rgba(4, 120, 87, 0.12);
+    --color-success-text: #065f46;
     --color-warning: #b45309;
-    --color-warning-soft: rgba(217, 119, 6, 0.14);
+    --color-warning-soft: rgba(180, 83, 9, 0.12);
     --color-warning-text: #92400e;
     --color-danger: #dc2626;
     --color-danger-soft: rgba(220, 38, 38, 0.12);
     --color-danger-text: #991b1b;
-    --color-card-shadow: 0 12px 24px rgba(15, 23, 42, 0.12);
+    --color-card-shadow: 0 12px 28px rgba(10, 10, 10, 0.12);
     --color-hero-overlay-start: rgba(255, 255, 255, 0.96);
-    --color-hero-overlay-mid: rgba(243, 245, 249, 0.88);
-    --color-hero-overlay-end: rgba(255, 255, 255, 0.94);
-    --color-score-bar-bg: #dbe3ee;
-    --color-poster-badge-bg: rgba(15, 23, 42, 0.86);
+    --color-hero-overlay-mid: rgba(247, 248, 250, 0.88);
+    --color-hero-overlay-end: rgba(255, 255, 255, 0.95);
+    --color-score-bar-bg: #e4e7ed;
+    --color-poster-badge-bg: rgba(0, 0, 0, 0.82);
   }
 
   * {
@@ -105,7 +105,8 @@ const GlobalStyles = createGlobalStyle`
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: "Outfit", "Inter", system-ui, sans-serif;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    letter-spacing: -0.02em;
   }
 
   a {

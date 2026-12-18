@@ -103,7 +103,7 @@ function Collection() {
   return (
     <CollectionUI
       hasActiveProfile={Boolean(activeProfile)}
-      onGoToProfiles={() => navigate("/profiles")}
+      onGoToProfiles={() => navigate("/profile")}
       stats={stats}
       activeTab={activeTab}
       onTabChange={handleTabChange}

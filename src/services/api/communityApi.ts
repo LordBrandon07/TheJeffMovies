@@ -8,14 +8,21 @@ import type { IProfile, IProfileInput } from "@ptypes/profile.types";
 
 async function apiRequest<T>(
   url: string,
+  token: string | null,
   options: RequestInit = {},
 ): Promise<T> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options.headers as Record<string, string> | undefined),
+  };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
   const response = await fetch(url, {
     ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers ?? {}),
-    },
+    headers,
   });
 
   const payload = (await response.json().catch(() => ({}))) as {
@@ -29,38 +36,31 @@ async function apiRequest<T>(
   return payload;
 }
 
-function fetchCommunityState(): Promise<ICommunityState> {
-  return apiRequest<ICommunityState>("/api/state", { method: "GET" });
+function fetchCommunityState(token: string | null): Promise<ICommunityState> {
+  return apiRequest<ICommunityState>("/api/state", token, { method: "GET" });
 }
 
-function migrateLegacyStorage(body: {
-  profiles: IProfile[];
-  collections: Record<string, Record<string, object>>;
-}): Promise<ICommunityState> {
-  return apiRequest<ICommunityState>("/api/migrate", {
-    method: "POST",
-    body: JSON.stringify(body),
-  });
-}
-
-function createProfileApi(
-  input: IProfileInput,
+function syncMyProfileApi(
+  token: string | null,
+  initialName: string,
 ): Promise<{ profile: IProfile; state: ICommunityState }> {
   return apiRequest<{ profile: IProfile; state: ICommunityState }>(
-    "/api/profiles",
+    "/api/me/sync",
+    token,
     {
       method: "POST",
-      body: JSON.stringify(input),
+      body: JSON.stringify({ name: initialName }),
     },
   );
 }
 
-function updateProfileApi(
-  id: string,
+function updateMyProfileApi(
+  token: string | null,
   input: IProfileInput,
 ): Promise<{ profile: IProfile; state: ICommunityState }> {
   return apiRequest<{ profile: IProfile; state: ICommunityState }>(
-    `/api/profiles/${encodeURIComponent(id)}`,
+    "/api/me/profile",
+    token,
     {
       method: "PUT",
       body: JSON.stringify(input),
@@ -68,111 +68,102 @@ function updateProfileApi(
   );
 }
 
-function deleteProfileApi(id: string): Promise<{ state: ICommunityState }> {
-  return apiRequest<{ state: ICommunityState }>(
-    `/api/profiles/${encodeURIComponent(id)}`,
-    {
-      method: "DELETE",
-    },
-  );
-}
-
 function markWatchedApi(
-  profileId: string,
+  token: string | null,
   media: IMediaSnapshot,
 ): Promise<{ state: ICommunityState }> {
-  return apiRequest<{ state: ICommunityState }>("/api/watched", {
+  return apiRequest<{ state: ICommunityState }>("/api/watched", token, {
     method: "POST",
-    body: JSON.stringify({ profileId, media }),
+    body: JSON.stringify({ media }),
   });
 }
 
 function removeWatchedApi(
-  profileId: string,
+  token: string | null,
   mediaType: MediaType,
   mediaId: number,
 ): Promise<{ state: ICommunityState }> {
   return apiRequest<{ state: ICommunityState }>(
-    `/api/watched/${mediaType}/${mediaId}?profileId=${encodeURIComponent(profileId)}`,
+    `/api/watched/${mediaType}/${mediaId}`,
+    token,
     { method: "DELETE" },
   );
 }
 
-function upsertRatingApi(params: {
-  profileId: string;
-  media: IMediaSnapshot;
-  rating: number;
-  comment?: string;
-}): Promise<{ globalRating: IGlobalRatingSummary; state: ICommunityState }> {
+function upsertRatingApi(
+  token: string | null,
+  params: {
+    media: IMediaSnapshot;
+    rating: number;
+    comment?: string;
+  },
+): Promise<{ globalRating: IGlobalRatingSummary; state: ICommunityState }> {
   return apiRequest<{
     globalRating: IGlobalRatingSummary;
     state: ICommunityState;
-  }>("/api/ratings", {
+  }>("/api/ratings", token, {
     method: "PUT",
     body: JSON.stringify(params),
   });
 }
 
 function deleteRatingApi(
-  profileId: string,
+  token: string | null,
   mediaType: MediaType,
   mediaId: number,
 ): Promise<{ globalRating: IGlobalRatingSummary; state: ICommunityState }> {
   return apiRequest<{
     globalRating: IGlobalRatingSummary;
     state: ICommunityState;
-  }>(
-    `/api/ratings/${mediaType}/${mediaId}?profileId=${encodeURIComponent(profileId)}`,
-    { method: "DELETE" },
-  );
+  }>(`/api/ratings/${mediaType}/${mediaId}`, token, { method: "DELETE" });
 }
 
 function createCommentApi(
-  profileId: string,
+  token: string | null,
   media: IMediaSnapshot,
   text: string,
 ): Promise<{ state: ICommunityState }> {
-  return apiRequest<{ state: ICommunityState }>("/api/comments", {
+  return apiRequest<{ state: ICommunityState }>("/api/comments", token, {
     method: "POST",
-    body: JSON.stringify({ profileId, media, text }),
+    body: JSON.stringify({ media, text }),
   });
 }
 
 function updateCommentApi(
+  token: string | null,
   commentId: string,
-  profileId: string,
   text: string,
 ): Promise<{ state: ICommunityState }> {
   return apiRequest<{ state: ICommunityState }>(
     `/api/comments/${encodeURIComponent(commentId)}`,
+    token,
     {
       method: "PUT",
-      body: JSON.stringify({ profileId, text }),
+      body: JSON.stringify({ text }),
     },
   );
 }
 
 function deleteCommentApi(
+  token: string | null,
   commentId: string,
-  profileId: string,
 ): Promise<{ state: ICommunityState }> {
   return apiRequest<{ state: ICommunityState }>(
-    `/api/comments/${encodeURIComponent(commentId)}?profileId=${encodeURIComponent(profileId)}`,
+    `/api/comments/${encodeURIComponent(commentId)}`,
+    token,
     { method: "DELETE" },
   );
 }
 
 export {
   createCommentApi,
-  createProfileApi,
   deleteCommentApi,
-  deleteProfileApi,
   deleteRatingApi,
   fetchCommunityState,
   markWatchedApi,
-  migrateLegacyStorage,
   removeWatchedApi,
+  syncMyProfileApi,
   updateCommentApi,
-  updateProfileApi,
+  updateMyProfileApi,
   upsertRatingApi,
 };

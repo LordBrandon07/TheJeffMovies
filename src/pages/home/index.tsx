@@ -1,13 +1,11 @@
 import { useState } from "react";
 
-import { useProfile } from "@context/ProfileContext";
 import type { MediaFilter } from "@enums/media";
 import { useMediaDiscovery } from "@hooks/useMediaDiscovery";
 
 import { HomeUI } from "./interface";
 
 function Home() {
-  const { activeProfile, openCreateModal } = useProfile();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MediaFilter>("all");
 
@@ -29,8 +27,6 @@ function Home() {
       filter={filter}
       onQueryChange={setQuery}
       onFilterChange={setFilter}
-      hasActiveProfile={Boolean(activeProfile)}
-      onCreateProfileClick={openCreateModal}
       missingCredentials={missingCredentials}
       isLoading={isLoading}
       errorMessage={errorMessage}

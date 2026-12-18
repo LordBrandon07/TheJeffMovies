@@ -12,7 +12,7 @@ import { DetailUI } from "./interface";
 function Detail() {
   const { mediaType, id } = useParams<{ mediaType: string; id: string }>();
   const navigate = useNavigate();
-  const { activeProfile, openCreateModal } = useProfile();
+  const { activeProfile } = useProfile();
   const {
     getEntry,
     getGlobalRating,
@@ -101,7 +101,7 @@ function Detail() {
       isRatingModalOpen={isRatingModalOpen}
       onBack={() => navigate(-1)}
       onRetry={retry}
-      onCreateProfile={openCreateModal}
+      onCreateProfile={() => navigate("/profile")}
       onMarkAsWatchedAndOpenRating={handleMarkAsWatchedAndOpenRating}
       onOpenRatingModal={() => setIsRatingModalOpen(true)}
       onCloseRatingModal={() => setIsRatingModalOpen(false)}

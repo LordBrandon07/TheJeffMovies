@@ -18,7 +18,7 @@ const StyledHeader = styled.header`
   top: 0;
   z-index: 100;
   background-color: ${colors.bgHeader};
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(16px);
   border-bottom: 1px solid ${colors.borderSubtle};
   transition:
     background-color 0.25s ease,
@@ -26,7 +26,7 @@ const StyledHeader = styled.header`
 `;
 
 const StyledHeaderInner = styled.div`
-  max-width: 1320px;
+  max-width: 1380px;
   margin: 0 auto;
   padding: ${spacing.s150} ${spacing.s300};
   display: flex;
@@ -36,30 +36,34 @@ const StyledHeaderInner = styled.div`
 
   @media (max-width: ${breakpoints.mobile}) {
     padding: ${spacing.s150} ${spacing.s200};
+    gap: ${spacing.s100};
   }
+`;
+
+const StyledLeftGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${spacing.s250};
+  min-width: 0;
 `;
 
 const StyledBrand = styled(NavLink)`
   display: inline-flex;
   align-items: center;
   gap: ${spacing.s100};
-  font-family: "Outfit", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
   font-weight: 800;
-  font-size: 1.25rem;
-  letter-spacing: -0.02em;
+  font-size: 1.2rem;
+  letter-spacing: -0.025em;
   color: ${colors.textPrimary};
   flex-shrink: 0;
-`;
 
-const StyledBrandBadge = styled.span`
-  width: 34px;
-  height: 34px;
-  border-radius: ${radius.md};
-  background: linear-gradient(135deg, #f5b301, #ea580c);
-  color: #0b0e14;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    display: block;
+  }
 `;
 
 const StyledBrandAccent = styled.span`
@@ -69,7 +73,7 @@ const StyledBrandAccent = styled.span`
 const StyledNav = styled.nav`
   display: flex;
   align-items: center;
-  gap: ${spacing.s050};
+  gap: 2px;
 
   @media (max-width: ${breakpoints.tablet}) {
     display: none;
@@ -77,11 +81,12 @@ const StyledNav = styled.nav`
 `;
 
 const StyledNavLink = styled(NavLink)`
-  padding: ${spacing.s100} ${spacing.s150};
+  padding: 8px 12px;
   border-radius: ${radius.md};
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: ${colors.textSecondary};
+  white-space: nowrap;
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
@@ -97,15 +102,27 @@ const StyledNavLink = styled(NavLink)`
   }
 `;
 
+const StyledDesktopSearch = styled.div`
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 180px;
+
+  @media (max-width: ${breakpoints.tablet}) {
+    display: none;
+  }
+`;
+
 const StyledRightActions = styled.div`
   display: flex;
   align-items: center;
   gap: ${spacing.s100};
+  flex-shrink: 0;
 `;
 
-const StyledThemeButton = styled.button`
-  width: 38px;
-  height: 38px;
+const StyledIconButton = styled.button`
+  width: 36px;
+  height: 36px;
   border-radius: ${radius.full};
   border: 1px solid ${colors.borderStrong};
   background-color: ${colors.bgSurface};
@@ -125,58 +142,119 @@ const StyledThemeButton = styled.button`
   }
 `;
 
-const StyledProfileButton = styled(NavLink)`
+const StyledMobileSearchToggle = styled(StyledIconButton)`
+  display: none;
+
+  @media (max-width: ${breakpoints.tablet}) {
+    display: inline-flex;
+  }
+`;
+
+const StyledUserMenuWrapper = styled.div`
+  position: relative;
+`;
+
+const StyledUserButton = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: ${spacing.s100};
-  padding: 5px ${spacing.s150} 5px 5px;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
   border-radius: ${radius.full};
   background-color: ${colors.bgSurface};
   border: 1px solid ${colors.borderStrong};
   color: ${colors.textPrimary};
   font-size: 0.875rem;
   font-weight: 600;
-  transition:
-    border-color 0.15s ease,
-    background-color 0.2s ease;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
 
   &:hover {
     border-color: ${colors.accentPrimary};
   }
-`;
 
-const StyledCreateProfileBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: ${spacing.s075};
-  padding: ${spacing.s100} ${spacing.s150};
-  border-radius: ${radius.full};
-  border: none;
-  background-color: ${colors.accentPrimary};
-  color: ${colors.accentTextOn};
-  font-size: 0.875rem;
-  font-weight: 700;
-  cursor: pointer;
+  span {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-  &:hover {
-    background-color: ${colors.accentHover};
+  @media (max-width: ${breakpoints.mobile}) {
+    padding: 3px;
+    span {
+      display: none;
+    }
   }
 `;
 
-const StyledMobileMenuButton = styled.button`
-  display: none;
-  width: 38px;
-  height: 38px;
-  border-radius: ${radius.md};
+const StyledUserDropdown = styled.div`
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 200px;
+  border-radius: ${radius.lg};
+  background-color: ${colors.bgSecondary};
   border: 1px solid ${colors.borderStrong};
-  background-color: ${colors.bgSurface};
-  color: ${colors.textPrimary};
+  box-shadow: ${colors.cardShadow};
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 200;
+`;
+
+const StyledMenuLink = styled(NavLink)`
+  display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: ${radius.md};
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: ${colors.textPrimary};
+
+  &:hover {
+    background-color: ${colors.surfaceHover};
+  }
+`;
+
+const StyledMenuAction = styled.button`
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: ${radius.md};
+  border: none;
+  background-color: transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: ${colors.dangerText};
   cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background-color: ${colors.dangerSoft};
+  }
+`;
+
+const StyledMobileMenuButton = styled(StyledIconButton)`
+  display: none;
+  border-radius: ${radius.md};
 
   @media (max-width: ${breakpoints.tablet}) {
     display: inline-flex;
+  }
+`;
+
+const StyledMobileSearchBar = styled.div`
+  display: none;
+  padding: ${spacing.s100} ${spacing.s200} ${spacing.s150};
+  background-color: ${colors.bgSecondary};
+  border-bottom: 1px solid ${colors.borderSubtle};
+
+  @media (max-width: ${breakpoints.tablet}) {
+    display: block;
   }
 `;
 
@@ -196,7 +274,7 @@ const StyledMobileDrawer = styled.nav`
 const StyledMain = styled.main`
   flex: 1;
   width: 100%;
-  max-width: 1320px;
+  max-width: 1380px;
   margin: 0 auto;
   padding: ${spacing.s400} ${spacing.s300};
 
@@ -209,11 +287,10 @@ const StyledFooter = styled.footer`
   border-top: 1px solid ${colors.borderSubtle};
   background-color: ${colors.bgSecondary};
   padding: ${spacing.s250} ${spacing.s300};
-  transition: background-color 0.25s ease;
 `;
 
 const StyledFooterInner = styled.div`
-  max-width: 1320px;
+  max-width: 1380px;
   margin: 0 auto;
   display: flex;
   align-items: center;
@@ -227,19 +304,25 @@ const StyledFooterInner = styled.div`
 export {
   StyledBrand,
   StyledBrandAccent,
-  StyledBrandBadge,
-  StyledCreateProfileBtn,
+  StyledDesktopSearch,
   StyledFooter,
   StyledFooterInner,
   StyledHeader,
   StyledHeaderInner,
+  StyledIconButton,
+  StyledLeftGroup,
   StyledMain,
+  StyledMenuAction,
+  StyledMenuLink,
   StyledMobileDrawer,
   StyledMobileMenuButton,
+  StyledMobileSearchBar,
+  StyledMobileSearchToggle,
   StyledNav,
   StyledNavLink,
-  StyledProfileButton,
   StyledRightActions,
-  StyledThemeButton,
+  StyledUserButton,
+  StyledUserDropdown,
+  StyledUserMenuWrapper,
   StyledWrapper,
 };

@@ -8,10 +8,10 @@ const StyledBanner = styled.section`
   gap: ${spacing.s150};
   padding: ${spacing.s300};
   border-radius: ${radius.lg};
-  border: 1px solid rgba(245, 179, 1, 0.35);
+  border: 1px solid ${colors.borderStrong};
   background: linear-gradient(
     135deg,
-    rgba(245, 179, 1, 0.1) 0%,
+    ${colors.accentSoft} 0%,
     ${colors.bgSecondary} 75%
   );
 `;

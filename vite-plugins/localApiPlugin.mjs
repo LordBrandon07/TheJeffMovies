@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { verifyToken } from "@clerk/backend";
 
 const DB_DIR = path.resolve(process.cwd(), "data");
 const DB_FILE = path.join(DB_DIR, "thejeffmovies-db.json");
@@ -9,7 +10,7 @@ const MAX_AVATAR_DATA_URL_LENGTH = 600_000;
 
 function createEmptyDb() {
   return {
-    version: 2,
+    version: 3,
     profiles: [],
     watched: {},
     ratings: {},
@@ -36,7 +37,7 @@ function readDb() {
     const raw = fs.readFileSync(DB_FILE, "utf-8");
     const parsed = JSON.parse(raw);
     return {
-      version: 2,
+      version: 3,
       profiles: Array.isArray(parsed.profiles) ? parsed.profiles : [],
       watched:
         parsed.watched && typeof parsed.watched === "object"
@@ -151,8 +152,9 @@ function computeGlobalRatingForMedia(db, mediaKey) {
   };
 }
 
-function buildHydratedState(db) {
+function buildHydratedState(db, userId) {
   const profileMap = new Map(db.profiles.map((p) => [p.id, p]));
+  const currentProfile = profileMap.get(userId) ?? null;
   const globalRatings = {};
 
   for (const mediaKey of Object.keys(db.ratings)) {
@@ -175,7 +177,7 @@ function buildHydratedState(db) {
         mediaId: comment.mediaId,
         mediaType: comment.mediaType,
         profileId: comment.profileId,
-        authorName: author?.name ?? "Perfil eliminado",
+        authorName: author?.name ?? "Usuario",
         authorAvatarType: author?.avatarType ?? "preset",
         authorAvatarId: author?.avatarId ?? "avatar1",
         authorAvatarDataUrl: author?.avatarDataUrl ?? null,
@@ -191,8 +193,8 @@ function buildHydratedState(db) {
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 
   return {
-    profiles: db.profiles,
-    watchedByProfile: db.watched,
+    currentProfile,
+    watched: db.watched[userId] ?? {},
     ratingsByMedia: db.ratings,
     globalRatings,
     comments: enrichedComments,
@@ -242,7 +244,8 @@ function sendJson(res, statusCode, payload) {
 function sanitizeAvatarInput(input) {
   const avatarType = input?.avatarType === "custom" ? "custom" : "preset";
   const avatarId =
-    typeof input?.avatarId === "string" && input.avatarId.trim()
+    typeof input?.avatarId === "string" &&
+    /^avatar[1-4]$/.test(input.avatarId.trim())
       ? input.avatarId.trim()
       : "avatar1";
   let avatarDataUrl = null;
@@ -263,7 +266,76 @@ function sanitizeAvatarInput(input) {
   };
 }
 
-function createApiMiddleware() {
+async function authenticateRequest(req, clerkSecretKey) {
+  if (!clerkSecretKey) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Falta configurar CLERK_SECRET_KEY en el servidor (.env).",
+    };
+  }
+
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader !== "string" || !authHeader.startsWith("Bearer ")) {
+    return {
+      ok: false,
+      status: 401,
+      error: "Autenticación requerida.",
+    };
+  }
+
+  const token = authHeader.slice("Bearer ".length).trim();
+  if (!token) {
+    return {
+      ok: false,
+      status: 401,
+      error: "Token de sesión vacío.",
+    };
+  }
+
+  try {
+    const payload = await verifyToken(token, { secretKey: clerkSecretKey });
+    if (!payload?.sub || typeof payload.sub !== "string") {
+      return {
+        ok: false,
+        status: 401,
+        error: "Token de sesión inválido.",
+      };
+    }
+    return { ok: true, userId: payload.sub };
+  } catch {
+    return {
+      ok: false,
+      status: 401,
+      error: "Sesión inválida o expirada.",
+    };
+  }
+}
+
+function ensureUserProfile(db, userId, fallbackName = "Usuario") {
+  let profile = db.profiles.find((p) => p.id === userId);
+  if (!profile) {
+    const cleanName = String(fallbackName || "Usuario")
+      .trim()
+      .slice(0, 30);
+    profile = {
+      id: userId,
+      name: cleanName || "Usuario",
+      avatarType: "preset",
+      avatarId: "avatar1",
+      avatarDataUrl: null,
+      createdAt: new Date().toISOString(),
+    };
+    db.profiles.push(profile);
+    writeDb(db);
+  }
+  return profile;
+}
+
+function createApiMiddleware(options = {}) {
+  const clerkSecretKey =
+    options.clerkSecretKey || process.env.CLERK_SECRET_KEY || "";
+
   return async (req, res, next) => {
     const reqUrl = req.url ?? "";
     if (!reqUrl.startsWith("/api/")) {
@@ -276,148 +348,42 @@ function createApiMiddleware() {
     const method = (req.method ?? "GET").toUpperCase();
 
     try {
+      const auth = await authenticateRequest(req, clerkSecretKey);
+      if (!auth.ok) {
+        sendJson(res, auth.status, { error: auth.error });
+        return;
+      }
+      const userId = auth.userId;
+
       // GET /api/state
       if (method === "GET" && pathname === "/api/state") {
         const db = readDb();
-        sendJson(res, 200, buildHydratedState(db));
+        sendJson(res, 200, buildHydratedState(db, userId));
         return;
       }
 
-      // POST /api/migrate
-      if (method === "POST" && pathname === "/api/migrate") {
+      // POST /api/me/sync — Idempotently create/return the single profile for Clerk user.id
+      if (method === "POST" && pathname === "/api/me/sync") {
         const body = await readJsonBody(req);
         const db = readDb();
-        const incomingProfiles = Array.isArray(body.profiles)
-          ? body.profiles
-          : [];
-        const incomingCollections =
-          body.collections && typeof body.collections === "object"
-            ? body.collections
-            : {};
-
-        let changed = false;
-
-        for (const p of incomingProfiles) {
-          if (!p?.id || !p?.name) continue;
-          const exists = db.profiles.some((existing) => existing.id === p.id);
-          if (!exists) {
-            db.profiles.push({
-              id: String(p.id),
-              name: String(p.name).trim().slice(0, 30),
-              avatarType:
-                p.avatarType === "custom" && p.avatarDataUrl
-                  ? "custom"
-                  : "preset",
-              avatarId:
-                typeof p.avatarId === "string" &&
-                /^avatar[1-4]$/.test(p.avatarId)
-                  ? p.avatarId
-                  : "avatar1",
-              avatarDataUrl:
-                p.avatarType === "custom" && typeof p.avatarDataUrl === "string"
-                  ? p.avatarDataUrl
-                  : null,
-              createdAt: p.createdAt || new Date().toISOString(),
-            });
-            changed = true;
-          }
-        }
-
-        for (const [profileId, entriesObj] of Object.entries(
-          incomingCollections,
-        )) {
-          if (!entriesObj || typeof entriesObj !== "object") continue;
-          if (!db.watched[profileId]) {
-            db.watched[profileId] = {};
-          }
-
-          for (const rawEntry of Object.values(entriesObj)) {
-            const snapshot = normalizeSnapshot(rawEntry);
-            if (!snapshot) continue;
-            const mediaKey = buildMediaKey(
-              snapshot.mediaType,
-              snapshot.mediaId,
-            );
-            const now = new Date().toISOString();
-
-            if (rawEntry.watched && !db.watched[profileId][mediaKey]) {
-              db.watched[profileId][mediaKey] = {
-                profileId,
-                mediaKey,
-                media: snapshot,
-                watchedAt: rawEntry.watchedAt || now,
-              };
-              changed = true;
-            }
-
-            if (typeof rawEntry.rating === "number") {
-              const check = validateRatingValue(rawEntry.rating);
-              if (check.valid) {
-                if (!db.ratings[mediaKey]) {
-                  db.ratings[mediaKey] = {};
-                }
-                if (!db.ratings[mediaKey][profileId]) {
-                  db.ratings[mediaKey][profileId] = {
-                    profileId,
-                    mediaKey,
-                    media: snapshot,
-                    rating: check.normalized,
-                    ratedAt: rawEntry.ratedAt || now,
-                    updatedAt: rawEntry.updatedAt || now,
-                  };
-                  changed = true;
-                }
-                if (!db.watched[profileId][mediaKey]) {
-                  db.watched[profileId][mediaKey] = {
-                    profileId,
-                    mediaKey,
-                    media: snapshot,
-                    watchedAt: rawEntry.watchedAt || rawEntry.ratedAt || now,
-                  };
-                  changed = true;
-                }
-              }
-            }
-
-            const commentText =
-              typeof rawEntry.comment === "string"
-                ? rawEntry.comment.trim()
-                : "";
-            if (commentText) {
-              const existsComment = db.comments.some(
-                (c) => c.mediaKey === mediaKey && c.profileId === profileId,
-              );
-              if (!existsComment) {
-                db.comments.push({
-                  id: generateId("comment"),
-                  mediaKey,
-                  mediaId: snapshot.mediaId,
-                  mediaType: snapshot.mediaType,
-                  profileId,
-                  text: commentText,
-                  createdAt: rawEntry.ratedAt || rawEntry.updatedAt || now,
-                  updatedAt: rawEntry.updatedAt || now,
-                });
-                changed = true;
-              }
-            }
-          }
-        }
-
-        if (changed) {
-          writeDb(db);
-        }
-        sendJson(res, 200, buildHydratedState(db));
+        const rawName = String(body.name ?? "Usuario")
+          .trim()
+          .slice(0, 30);
+        const profile = ensureUserProfile(db, userId, rawName || "Usuario");
+        sendJson(res, 200, {
+          profile,
+          state: buildHydratedState(db, userId),
+        });
         return;
       }
 
-      // POST /api/profiles
-      if (method === "POST" && pathname === "/api/profiles") {
+      // PUT /api/me/profile — Update only the authenticated user's profile
+      if (method === "PUT" && pathname === "/api/me/profile") {
         const body = await readJsonBody(req);
         const name = String(body.name ?? "").trim();
         if (!name || name.length > 30) {
           sendJson(res, 400, {
-            error: "El nombre del perfil debe tener entre 1 y 30 caracteres.",
+            error: "El nombre debe tener entre 1 y 30 caracteres.",
           });
           return;
         }
@@ -427,132 +393,73 @@ function createApiMiddleware() {
           return;
         }
         const db = readDb();
-        const profile = {
-          id: generateId("profile"),
-          name,
-          avatarType: avatar.avatarType,
-          avatarId: avatar.avatarId,
-          avatarDataUrl: avatar.avatarDataUrl,
-          createdAt: new Date().toISOString(),
-        };
-        db.profiles.push(profile);
+        const profile = ensureUserProfile(db, userId, name);
+        profile.name = name;
+        profile.avatarType = avatar.avatarType;
+        profile.avatarId = avatar.avatarId;
+        profile.avatarDataUrl = avatar.avatarDataUrl;
         writeDb(db);
-        sendJson(res, 201, { profile, state: buildHydratedState(db) });
-        return;
-      }
-
-      // PUT /api/profiles/:id
-      const profileMatch = pathname.match(/^\/api\/profiles\/([^/]+)$/);
-      if (profileMatch && method === "PUT") {
-        const profileId = decodeURIComponent(profileMatch[1]);
-        const body = await readJsonBody(req);
-        const name = String(body.name ?? "").trim();
-        if (!name || name.length > 30) {
-          sendJson(res, 400, {
-            error: "El nombre del perfil debe tener entre 1 y 30 caracteres.",
-          });
-          return;
-        }
-        const avatar = sanitizeAvatarInput(body);
-        if (avatar.error) {
-          sendJson(res, 400, { error: avatar.error });
-          return;
-        }
-        const db = readDb();
-        const target = db.profiles.find((p) => p.id === profileId);
-        if (!target) {
-          sendJson(res, 404, { error: "Perfil no encontrado." });
-          return;
-        }
-        target.name = name;
-        target.avatarType = avatar.avatarType;
-        target.avatarId = avatar.avatarId;
-        target.avatarDataUrl = avatar.avatarDataUrl;
-        writeDb(db);
-        sendJson(res, 200, { profile: target, state: buildHydratedState(db) });
-        return;
-      }
-
-      // DELETE /api/profiles/:id
-      if (profileMatch && method === "DELETE") {
-        const profileId = decodeURIComponent(profileMatch[1]);
-        const db = readDb();
-        db.profiles = db.profiles.filter((p) => p.id !== profileId);
-        delete db.watched[profileId];
-        for (const mediaKey of Object.keys(db.ratings)) {
-          if (db.ratings[mediaKey] && profileId in db.ratings[mediaKey]) {
-            delete db.ratings[mediaKey][profileId];
-            if (Object.keys(db.ratings[mediaKey]).length === 0) {
-              delete db.ratings[mediaKey];
-            }
-          }
-        }
-        db.comments = db.comments.filter((c) => c.profileId !== profileId);
-        writeDb(db);
-        sendJson(res, 200, { state: buildHydratedState(db) });
+        sendJson(res, 200, {
+          profile,
+          state: buildHydratedState(db, userId),
+        });
         return;
       }
 
       // POST /api/watched
       if (method === "POST" && pathname === "/api/watched") {
         const body = await readJsonBody(req);
-        const profileId = String(body.profileId ?? "").trim();
         const snapshot = normalizeSnapshot(body.media);
-        if (!profileId || !snapshot) {
+        if (!snapshot) {
           sendJson(res, 400, { error: "Datos de visualización inválidos." });
           return;
         }
         const db = readDb();
+        ensureUserProfile(db, userId);
         const mediaKey = buildMediaKey(snapshot.mediaType, snapshot.mediaId);
-        if (!db.watched[profileId]) {
-          db.watched[profileId] = {};
+        if (!db.watched[userId]) {
+          db.watched[userId] = {};
         }
-        const existing = db.watched[profileId][mediaKey];
-        db.watched[profileId][mediaKey] = {
-          profileId,
+        const existing = db.watched[userId][mediaKey];
+        db.watched[userId][mediaKey] = {
+          profileId: userId,
           mediaKey,
           media: snapshot,
           watchedAt: existing?.watchedAt ?? new Date().toISOString(),
         };
         writeDb(db);
-        sendJson(res, 200, { state: buildHydratedState(db) });
+        sendJson(res, 200, { state: buildHydratedState(db, userId) });
         return;
       }
 
-      // DELETE /api/watched/:mediaType/:mediaId?profileId=...
+      // DELETE /api/watched/:mediaType/:mediaId
       const watchedMatch = pathname.match(
         /^\/api\/watched\/(movie|tv)\/(\d+)$/,
       );
       if (watchedMatch && method === "DELETE") {
         const mediaType = watchedMatch[1];
         const mediaId = Number(watchedMatch[2]);
-        const profileId = parsedUrl.searchParams.get("profileId")?.trim() ?? "";
-        if (!profileId) {
-          sendJson(res, 400, { error: "Falta profileId." });
-          return;
-        }
         const db = readDb();
         const mediaKey = buildMediaKey(mediaType, mediaId);
-        if (db.watched[profileId]) {
-          delete db.watched[profileId][mediaKey];
+        if (db.watched[userId]) {
+          delete db.watched[userId][mediaKey];
         }
-        if (db.ratings[mediaKey] && profileId in db.ratings[mediaKey]) {
-          delete db.ratings[mediaKey][profileId];
+        if (db.ratings[mediaKey] && userId in db.ratings[mediaKey]) {
+          delete db.ratings[mediaKey][userId];
           if (Object.keys(db.ratings[mediaKey]).length === 0) {
             delete db.ratings[mediaKey];
           }
         }
         writeDb(db);
-        sendJson(res, 200, { state: buildHydratedState(db) });
+        sendJson(res, 200, { state: buildHydratedState(db, userId) });
         return;
       }
 
       // PUT /api/ratings
       if (method === "PUT" && pathname === "/api/ratings") {
         const body = await readJsonBody(req);
-        const profileId = String(body.profileId ?? "").trim();
         const snapshot = normalizeSnapshot(body.media);
-        if (!profileId || !snapshot) {
+        if (!snapshot) {
           sendJson(res, 400, { error: "Datos de calificación inválidos." });
           return;
         }
@@ -563,11 +470,7 @@ function createApiMiddleware() {
         }
 
         const db = readDb();
-        const profileExists = db.profiles.some((p) => p.id === profileId);
-        if (!profileExists) {
-          sendJson(res, 404, { error: "Perfil no encontrado." });
-          return;
-        }
+        ensureUserProfile(db, userId);
 
         const mediaKey = buildMediaKey(snapshot.mediaType, snapshot.mediaId);
         const now = new Date().toISOString();
@@ -576,9 +479,9 @@ function createApiMiddleware() {
         if (!db.ratings[mediaKey]) {
           db.ratings[mediaKey] = {};
         }
-        const existingRating = db.ratings[mediaKey][profileId];
-        db.ratings[mediaKey][profileId] = {
-          profileId,
+        const existingRating = db.ratings[mediaKey][userId];
+        db.ratings[mediaKey][userId] = {
+          profileId: userId,
           mediaKey,
           media: snapshot,
           rating: check.normalized,
@@ -586,23 +489,23 @@ function createApiMiddleware() {
           updatedAt: now,
         };
 
-        // 2. Automatically mark as watched for this profile
-        if (!db.watched[profileId]) {
-          db.watched[profileId] = {};
+        // 2. Automatically mark as watched for this authenticated user
+        if (!db.watched[userId]) {
+          db.watched[userId] = {};
         }
-        const existingWatched = db.watched[profileId][mediaKey];
-        db.watched[profileId][mediaKey] = {
-          profileId,
+        const existingWatched = db.watched[userId][mediaKey];
+        db.watched[userId][mediaKey] = {
+          profileId: userId,
           mediaKey,
           media: snapshot,
           watchedAt: existingWatched?.watchedAt ?? now,
         };
 
-        // 3. Handle optional comment synchronization
+        // 3. Optional comment synchronization
         if (typeof body.comment === "string") {
           const trimmedComment = body.comment.trim().slice(0, 1000);
           const existingCommentIndex = db.comments.findIndex(
-            (c) => c.mediaKey === mediaKey && c.profileId === profileId,
+            (c) => c.mediaKey === mediaKey && c.profileId === userId,
           );
           if (trimmedComment) {
             if (existingCommentIndex >= 0) {
@@ -617,7 +520,7 @@ function createApiMiddleware() {
                 mediaKey,
                 mediaId: snapshot.mediaId,
                 mediaType: snapshot.mediaType,
-                profileId,
+                profileId: userId,
                 text: trimmedComment,
                 createdAt: now,
                 updatedAt: now,
@@ -631,34 +534,29 @@ function createApiMiddleware() {
         writeDb(db);
         sendJson(res, 200, {
           globalRating: computeGlobalRatingForMedia(db, mediaKey),
-          state: buildHydratedState(db),
+          state: buildHydratedState(db, userId),
         });
         return;
       }
 
-      // DELETE /api/ratings/:mediaType/:mediaId?profileId=...
+      // DELETE /api/ratings/:mediaType/:mediaId
       const ratingMatch = pathname.match(/^\/api\/ratings\/(movie|tv)\/(\d+)$/);
       if (ratingMatch && method === "DELETE") {
         const mediaType = ratingMatch[1];
         const mediaId = Number(ratingMatch[2]);
-        const profileId = parsedUrl.searchParams.get("profileId")?.trim() ?? "";
-        if (!profileId) {
-          sendJson(res, 400, { error: "Falta profileId." });
-          return;
-        }
         const db = readDb();
         const mediaKey = buildMediaKey(mediaType, mediaId);
-        if (db.ratings[mediaKey] && profileId in db.ratings[mediaKey]) {
-          delete db.ratings[mediaKey][profileId];
+        if (db.ratings[mediaKey] && userId in db.ratings[mediaKey]) {
+          delete db.ratings[mediaKey][userId];
           if (Object.keys(db.ratings[mediaKey]).length === 0) {
             delete db.ratings[mediaKey];
           }
         }
-        // IMPORTANT: Do NOT remove from db.watched[profileId]
+        // IMPORTANT: Keep item in db.watched[userId]
         writeDb(db);
         sendJson(res, 200, {
           globalRating: computeGlobalRatingForMedia(db, mediaKey),
-          state: buildHydratedState(db),
+          state: buildHydratedState(db, userId),
         });
         return;
       }
@@ -672,7 +570,7 @@ function createApiMiddleware() {
         const mediaId = Number(communityMatch[2]);
         const mediaKey = buildMediaKey(mediaType, mediaId);
         const db = readDb();
-        const hydrated = buildHydratedState(db);
+        const hydrated = buildHydratedState(db, userId);
         sendJson(res, 200, {
           globalRating: hydrated.globalRatings[mediaKey] ?? {
             average: null,
@@ -686,27 +584,22 @@ function createApiMiddleware() {
       // POST /api/comments
       if (method === "POST" && pathname === "/api/comments") {
         const body = await readJsonBody(req);
-        const profileId = String(body.profileId ?? "").trim();
         const snapshot = normalizeSnapshot(body.media);
         const text = String(body.text ?? "")
           .trim()
           .slice(0, 1000);
-        if (!profileId || !snapshot || !text) {
+        if (!snapshot || !text) {
           sendJson(res, 400, {
-            error: "Perfil, contenido y texto del comentario son obligatorios.",
+            error: "Contenido y texto del comentario son obligatorios.",
           });
           return;
         }
         const db = readDb();
-        const profileExists = db.profiles.some((p) => p.id === profileId);
-        if (!profileExists) {
-          sendJson(res, 404, { error: "Perfil no encontrado." });
-          return;
-        }
+        ensureUserProfile(db, userId);
         const mediaKey = buildMediaKey(snapshot.mediaType, snapshot.mediaId);
         const now = new Date().toISOString();
         const existingIndex = db.comments.findIndex(
-          (c) => c.mediaKey === mediaKey && c.profileId === profileId,
+          (c) => c.mediaKey === mediaKey && c.profileId === userId,
         );
 
         let saved;
@@ -723,7 +616,7 @@ function createApiMiddleware() {
             mediaKey,
             mediaId: snapshot.mediaId,
             mediaType: snapshot.mediaType,
-            profileId,
+            profileId: userId,
             text,
             createdAt: now,
             updatedAt: now,
@@ -734,7 +627,7 @@ function createApiMiddleware() {
         writeDb(db);
         sendJson(res, 201, {
           comment: saved,
-          state: buildHydratedState(db),
+          state: buildHydratedState(db, userId),
         });
         return;
       }
@@ -744,12 +637,11 @@ function createApiMiddleware() {
       if (commentMatch && method === "PUT") {
         const commentId = decodeURIComponent(commentMatch[1]);
         const body = await readJsonBody(req);
-        const profileId = String(body.profileId ?? "").trim();
         const text = String(body.text ?? "")
           .trim()
           .slice(0, 1000);
-        if (!profileId || !text) {
-          sendJson(res, 400, { error: "Datos del comentario inválidos." });
+        if (!text) {
+          sendJson(res, 400, { error: "El comentario no puede estar vacío." });
           return;
         }
         const db = readDb();
@@ -758,42 +650,40 @@ function createApiMiddleware() {
           sendJson(res, 404, { error: "Comentario no encontrado." });
           return;
         }
-        if (target.profileId !== profileId) {
+        if (target.profileId !== userId) {
           sendJson(res, 403, {
-            error: "No puedes modificar el comentario de otro perfil.",
+            error: "No puedes modificar el comentario de otro usuario.",
           });
           return;
         }
         target.text = text;
         target.updatedAt = new Date().toISOString();
         writeDb(db);
-        sendJson(res, 200, { comment: target, state: buildHydratedState(db) });
+        sendJson(res, 200, {
+          comment: target,
+          state: buildHydratedState(db, userId),
+        });
         return;
       }
 
-      // DELETE /api/comments/:id?profileId=...
+      // DELETE /api/comments/:id
       if (commentMatch && method === "DELETE") {
         const commentId = decodeURIComponent(commentMatch[1]);
-        const profileId = parsedUrl.searchParams.get("profileId")?.trim() ?? "";
-        if (!profileId) {
-          sendJson(res, 400, { error: "Falta profileId." });
-          return;
-        }
         const db = readDb();
         const target = db.comments.find((c) => c.id === commentId);
         if (!target) {
           sendJson(res, 404, { error: "Comentario no encontrado." });
           return;
         }
-        if (target.profileId !== profileId) {
+        if (target.profileId !== userId) {
           sendJson(res, 403, {
-            error: "No puedes eliminar el comentario de otro perfil.",
+            error: "No puedes eliminar el comentario de otro usuario.",
           });
           return;
         }
         db.comments = db.comments.filter((c) => c.id !== commentId);
         writeDb(db);
-        sendJson(res, 200, { state: buildHydratedState(db) });
+        sendJson(res, 200, { state: buildHydratedState(db, userId) });
         return;
       }
 
@@ -812,8 +702,8 @@ function createApiMiddleware() {
   };
 }
 
-export function localApiPlugin() {
-  const middleware = createApiMiddleware();
+export function localApiPlugin(options = {}) {
+  const middleware = createApiMiddleware(options);
   return {
     name: "thejeffmovies-local-api",
     configureServer(server) {

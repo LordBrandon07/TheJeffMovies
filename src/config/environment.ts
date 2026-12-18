@@ -1,5 +1,7 @@
 const environment = {
   APP_NAME: (import.meta.env.VITE_APP_NAME as string) ?? "TheJeffMovies",
+  CLERK_PUBLISHABLE_KEY:
+    (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string) ?? "",
   TMDB_API_READ_ACCESS_TOKEN:
     (import.meta.env.VITE_TMDB_API_READ_ACCESS_TOKEN as string) ?? "",
   TMDB_API_KEY: (import.meta.env.VITE_TMDB_API_KEY as string) ?? "",

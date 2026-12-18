@@ -34,10 +34,6 @@ interface ICollectionContextValue {
     mediaType: MediaType,
     mediaId: number,
   ) => IGlobalComment[];
-  getProfileCounts: (profileId: string) => {
-    watchedCount: number;
-    ratedCount: number;
-  };
   markAsWatched: (media: IMediaSnapshot) => Promise<void>;
   rateMedia: (input: IRateMediaInput) => Promise<void>;
   deleteRating: (mediaType: MediaType, mediaId: number) => Promise<void>;

@@ -1,32 +1,24 @@
 # TheJeffMovies
 
-Plataforma personal para descubrir películas y series, marcarlas como vistas, calificarlas del 1 al 10 de forma independiente por perfil y construir tu propio ranking.
+Plataforma personal y colaborativa de cine y series con estética minimalista inspirada en **TIDAL** (conservando pósteres verticales `2:3`), autenticación real con **Clerk**, calificaciones decimales (1.00–10.00), promedios y comentarios globales.
 
-## Stack tecnológico
+## Variables de entorno (`.env`)
 
-- React 19 + TypeScript (modo estricto)
-- Vite 7
-- `react-router-dom`
-- `styled-components` v6
-- `lucide-react`
-- ESLint 9 + Prettier
-- TMDB API v3 (solo metadatos, imágenes, reparto y tráilers; las calificaciones pertenecen 100% a los perfiles locales de TheJeffMovies)
-
-## Configuración de TMDB
-
-1. Crea una cuenta gratuita en [The Movie Database (TMDB)](https://www.themoviedb.org/settings/api) y genera un **API Read Access Token** (o una **API Key v3**).
-2. Copia `.env.example` a `.env` en la raíz de `TheJeffMovies`:
+Copia `.env.example` a `.env` en la raíz de `TheJeffMovies` y completa:
 
 ```env
-VITE_TMDB_API_READ_ACCESS_TOKEN=tu_token_aqui
-```
+# Clerk (https://dashboard.clerk.com)
+VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...   # Solo servidor, NUNCA uses prefijo VITE_
 
-> Nota: Las variables con prefijo `VITE_` se incluyen en el bundle del navegador. Son adecuadas para uso personal y desarrollo local; para un despliegue público con secretos privados, mueve las peticiones detrás de un proxy o backend propio.
+# TMDB (https://www.themoviedb.org/settings/api)
+VITE_TMDB_API_READ_ACCESS_TOKEN=...
+```
 
 ## Scripts disponibles
 
 ```bash
-npm.cmd run dev           # Inicia el servidor de desarrollo en http://localhost:3000
+npm.cmd run dev           # Inicia el servidor de desarrollo + API segura en http://localhost:3000
 npm.cmd run build         # Verifica tipos (tsc -b) y genera el build en dist/
 npm.cmd run lint          # Ejecuta ESLint
 npm.cmd run format        # Formatea los archivos con Prettier
@@ -34,10 +26,10 @@ npm.cmd run format:check  # Verifica el formato con Prettier
 npm.cmd run preview       # Previsualiza el build de producción
 ```
 
-## Funcionalidades principales
+## Características principales
 
-- **Perfiles locales independientes:** crea, edita, elimina y cambia de perfil; cada uno conserva su propio historial, notas (1–10) y comentarios en `localStorage` (`thejeffmovies:v1`).
-- **Buscador dinámico con debounce:** busca películas y series en TMDB con filtro por tipo (`Todos`, `Películas`, `Series`).
-- **Descubrimiento:** tendencias, películas populares, series populares, próximos estrenos y recomendaciones.
-- **Ficha de detalle:** póster, fondo, sinopsis, fecha de estreno, géneros, duración o temporadas/episodios, reparto, dirección, tráiler de YouTube y acciones del perfil activo.
-- **Mi colección y Mi ranking:** vistas filtradas (todas, películas, series, pendientes de calificar, todavía no vistas) y ranking ordenado de mejor a peor o de peor a mejor.
+- **Diseño inspirado en TIDAL:** modo oscuro (`#000000` / `#0d0d0d` / acento cian `#00ffff`), modo claro coherente y modo automático, manteniendo pósteres verticales `2:3` y carruseles horizontales en la página principal.
+- **Autenticación con Clerk (Frontend + Backend):** registro e inicio de sesión en español, rutas protegidas, cierre de sesión y verificación de JWT (`verifyToken` de `@clerk/backend`) en todos los endpoints `/api/*`.
+- **Perfil único 1:1 con Clerk:** cada cuenta autenticada tiene un único perfil vinculado a `user.id`, con edición de nombre visible, foto personalizada o los 4 avatares predeterminados (`src/assets/avatars`).
+- **Buscador global en el header + buscador destacado en inicio:** ambos reutilizan `useMediaSearch` con debounce, filtros `Todos / Películas / Series` y navegación por teclado.
+- **Calificaciones decimales globales y comentarios compartidos:** notas de `1.00` a `10.00` (máx. 2 decimales), promedio global calculado desde valoraciones individuales, estado automático de _Ya vista_ y edición/eliminación exclusiva del autor.

@@ -1,192 +1,123 @@
-import { CheckCircle2, Edit3, Trash2, UserPlus, Users } from "lucide-react";
+import { Edit3, LogOut } from "lucide-react";
 
-import { EmptyState } from "@components/feedback/EmptyState";
 import { ProfileAvatar } from "@components/feedback/ProfileAvatar";
 import { ProfileFormModal } from "@components/modals/ProfileFormModal";
 import { labels } from "@i18n/labels";
+import type { ICollectionStats } from "@ptypes/collection.types";
 import type { IProfile, IProfileInput } from "@ptypes/profile.types";
 import { formatShortDate } from "@utils/formatters";
 
 import {
-  StyledActions,
-  StyledActiveBadge,
-  StyledCard,
-  StyledCardHeader,
-  StyledConfirmActions,
-  StyledConfirmBackdrop,
-  StyledConfirmBox,
-  StyledCounts,
-  StyledGrid,
-  StyledHeaderText,
-  StyledIconBtn,
-  StyledNameBlock,
-  StyledNewButton,
-  StyledProfiles,
-  StyledSwitchBtn,
-  StyledTopBar,
+  StyledActionsRow,
+  StyledDangerButton,
+  StyledErrorBanner,
+  StyledHeader,
+  StyledIdentityInfo,
+  StyledIdentityRow,
+  StyledMetaLine,
+  StyledPrimaryButton,
+  StyledProfileCard,
+  StyledProfilePage,
+  StyledStatBox,
+  StyledStatsGrid,
 } from "./styles";
 
 interface IProfilesUIProps {
-  profiles: IProfile[];
-  activeProfileId: string | null;
-  getProfileCounts: (profileId: string) => {
-    watchedCount: number;
-    ratedCount: number;
-  };
+  profile: IProfile | null;
+  email: string;
+  stats: ICollectionStats;
+  syncError: string | null;
   isModalOpen: boolean;
-  editingProfile: IProfile | null;
-  deletingProfile: IProfile | null;
-  onOpenCreate: () => void;
-  onOpenEdit: (profile: IProfile) => void;
+  onOpenEdit: () => void;
   onCloseModal: () => void;
   onSubmitProfile: (input: IProfileInput) => void;
-  onSelectProfile: (id: string) => void;
-  onRequestDelete: (profile: IProfile) => void;
-  onCancelDelete: () => void;
-  onConfirmDelete: () => void;
+  onSignOut: () => void;
 }
 
 function ProfilesUI({
-  profiles,
-  activeProfileId,
-  getProfileCounts,
+  profile,
+  email,
+  stats,
+  syncError,
   isModalOpen,
-  editingProfile,
-  deletingProfile,
-  onOpenCreate,
   onOpenEdit,
   onCloseModal,
   onSubmitProfile,
-  onSelectProfile,
-  onRequestDelete,
-  onCancelDelete,
-  onConfirmDelete,
+  onSignOut,
 }: IProfilesUIProps) {
   return (
-    <StyledProfiles>
-      <StyledTopBar>
-        <StyledHeaderText>
-          <h1>{labels.profiles.pageTitle}</h1>
-          <p>{labels.profiles.pageSubtitle}</p>
-        </StyledHeaderText>
+    <StyledProfilePage>
+      <StyledHeader>
+        <h1>{labels.profiles.pageTitle}</h1>
+        <p>{labels.profiles.pageSubtitle}</p>
+      </StyledHeader>
 
-        <StyledNewButton type="button" onClick={onOpenCreate}>
-          <UserPlus size={18} />
-          {labels.profiles.newProfile}
-        </StyledNewButton>
-      </StyledTopBar>
+      {syncError && (
+        <StyledErrorBanner>
+          <strong>{labels.profiles.syncErrorTitle}:</strong> {syncError}
+        </StyledErrorBanner>
+      )}
 
-      {profiles.length === 0 ? (
-        <EmptyState
-          icon={<Users size={24} />}
-          title={labels.profiles.emptyTitle}
-          description={labels.profiles.emptyDescription}
-          actionLabel={labels.profiles.newProfile}
-          onAction={onOpenCreate}
-        />
-      ) : (
-        <StyledGrid>
-          {profiles.map((profile) => {
-            const isActive = profile.id === activeProfileId;
-            const counts = getProfileCounts(profile.id);
+      {profile && (
+        <StyledProfileCard>
+          <StyledIdentityRow>
+            <ProfileAvatar
+              name={profile.name}
+              avatarType={profile.avatarType}
+              avatarId={profile.avatarId}
+              avatarDataUrl={profile.avatarDataUrl}
+              size={84}
+              bordered
+            />
+            <StyledIdentityInfo>
+              <h2>{profile.name}</h2>
+              {email && (
+                <StyledMetaLine>
+                  {labels.profiles.emailLabel}: {email}
+                </StyledMetaLine>
+              )}
+              <StyledMetaLine>
+                {labels.profiles.memberSince}{" "}
+                {formatShortDate(profile.createdAt)}
+              </StyledMetaLine>
+            </StyledIdentityInfo>
+          </StyledIdentityRow>
 
-            return (
-              <StyledCard key={profile.id} $isActive={isActive}>
-                <StyledCardHeader>
-                  <ProfileAvatar
-                    name={profile.name}
-                    avatarType={profile.avatarType}
-                    avatarId={profile.avatarId}
-                    avatarDataUrl={profile.avatarDataUrl}
-                    size={56}
-                    bordered
-                  />
-                  <StyledNameBlock>
-                    <h3>{profile.name}</h3>
-                    <span>
-                      {labels.profiles.createdOn}{" "}
-                      {formatShortDate(profile.createdAt)}
-                    </span>
-                    {isActive && (
-                      <StyledActiveBadge>
-                        <CheckCircle2 size={12} />
-                        {labels.profiles.activeBadge}
-                      </StyledActiveBadge>
-                    )}
-                  </StyledNameBlock>
-                </StyledCardHeader>
+          <StyledStatsGrid>
+            <StyledStatBox>
+              <strong>{stats.totalWatched}</strong>
+              <span>{labels.profiles.watchedCount}</span>
+            </StyledStatBox>
+            <StyledStatBox>
+              <strong>{stats.ratedCount}</strong>
+              <span>{labels.profiles.ratedCount}</span>
+            </StyledStatBox>
+            <StyledStatBox>
+              <strong>{stats.pendingRatingCount}</strong>
+              <span>{labels.profiles.pendingCount}</span>
+            </StyledStatBox>
+          </StyledStatsGrid>
 
-                <StyledCounts>
-                  <span>
-                    <strong>{counts.watchedCount}</strong>{" "}
-                    {labels.profiles.watchedCount}
-                  </span>
-                  <span>
-                    <strong>{counts.ratedCount}</strong>{" "}
-                    {labels.profiles.ratedCount}
-                  </span>
-                </StyledCounts>
-
-                <StyledActions>
-                  {!isActive && (
-                    <StyledSwitchBtn
-                      type="button"
-                      onClick={() => onSelectProfile(profile.id)}
-                    >
-                      {labels.profiles.switchToProfile}
-                    </StyledSwitchBtn>
-                  )}
-
-                  <StyledIconBtn
-                    type="button"
-                    onClick={() => onOpenEdit(profile)}
-                  >
-                    <Edit3 size={14} />
-                    {labels.profiles.editProfile}
-                  </StyledIconBtn>
-
-                  <StyledIconBtn
-                    type="button"
-                    $danger
-                    onClick={() => onRequestDelete(profile)}
-                  >
-                    <Trash2 size={14} />
-                    {labels.profiles.deleteProfile}
-                  </StyledIconBtn>
-                </StyledActions>
-              </StyledCard>
-            );
-          })}
-        </StyledGrid>
+          <StyledActionsRow>
+            <StyledPrimaryButton type="button" onClick={onOpenEdit}>
+              <Edit3 size={16} />
+              {labels.profiles.editProfile}
+            </StyledPrimaryButton>
+            <StyledDangerButton type="button" onClick={onSignOut}>
+              <LogOut size={16} />
+              {labels.profiles.signOut}
+            </StyledDangerButton>
+          </StyledActionsRow>
+        </StyledProfileCard>
       )}
 
       <ProfileFormModal
         isOpen={isModalOpen}
-        editingProfile={editingProfile}
+        editingProfile={profile}
         onClose={onCloseModal}
         onSubmit={onSubmitProfile}
       />
-
-      {deletingProfile && (
-        <StyledConfirmBackdrop onClick={onCancelDelete}>
-          <StyledConfirmBox onClick={(event) => event.stopPropagation()}>
-            <h3>{labels.profiles.confirmDeleteTitle}</h3>
-            <p>
-              <strong>{deletingProfile.name}:</strong>{" "}
-              {labels.profiles.confirmDeleteDescription}
-            </p>
-            <StyledConfirmActions>
-              <StyledIconBtn type="button" onClick={onCancelDelete}>
-                {labels.common.cancel}
-              </StyledIconBtn>
-              <StyledIconBtn type="button" $danger onClick={onConfirmDelete}>
-                {labels.profiles.confirmDeleteAction}
-              </StyledIconBtn>
-            </StyledConfirmActions>
-          </StyledConfirmBox>
-        </StyledConfirmBackdrop>
-      )}
-    </StyledProfiles>
+    </StyledProfilePage>
   );
 }
 

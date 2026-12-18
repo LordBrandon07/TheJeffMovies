@@ -36,16 +36,16 @@ const EMPTY_GLOBAL_RATING: IGlobalRatingSummary = {
 };
 
 function CollectionProvider({ children }: { children: ReactNode }) {
-  const { activeProfile, communityState, applyCommunityState } = useProfile();
+  const { activeProfile, communityState, applyCommunityState, getAuthToken } =
+    useProfile();
   const activeProfileId = activeProfile?.id ?? null;
 
   const entries = useMemo<IUserMediaEntry[]>(() => {
     if (!activeProfileId) return [];
 
-    const watchedMap = communityState.watchedByProfile[activeProfileId] ?? {};
+    const watchedMap = communityState.watched ?? {};
     const keys = new Set<string>(Object.keys(watchedMap));
 
-    // Also include any key where the profile has a rating (guarantees rated => watched)
     for (const [mediaKey, byProfile] of Object.entries(
       communityState.ratingsByMedia,
     )) {
@@ -116,49 +116,27 @@ function CollectionProvider({ children }: { children: ReactNode }) {
     [communityState.comments],
   );
 
-  const getProfileCounts = useCallback(
-    (profileId: string): { watchedCount: number; ratedCount: number } => {
-      const watchedMap = communityState.watchedByProfile[profileId] ?? {};
-      const watchedKeys = new Set<string>(Object.keys(watchedMap));
-      let ratedCount = 0;
-
-      for (const [mediaKey, byProfile] of Object.entries(
-        communityState.ratingsByMedia,
-      )) {
-        if (byProfile && profileId in byProfile) {
-          watchedKeys.add(mediaKey);
-          ratedCount += 1;
-        }
-      }
-
-      return {
-        watchedCount: watchedKeys.size,
-        ratedCount,
-      };
-    },
-    [communityState.watchedByProfile, communityState.ratingsByMedia],
-  );
-
   const markAsWatched = useCallback(
     async (media: IMediaSnapshot) => {
-      if (!activeProfileId) return;
-      const { state } = await markWatchedApi(activeProfileId, media);
+      const token = await getAuthToken();
+      if (!token) return;
+      const { state } = await markWatchedApi(token, media);
       applyCommunityState(state);
     },
-    [activeProfileId, applyCommunityState],
+    [getAuthToken, applyCommunityState],
   );
 
   const rateMedia = useCallback(
     async (input: IRateMediaInput) => {
-      if (!activeProfileId) return;
+      const token = await getAuthToken();
+      if (!token) return;
       const { media, rating, comment } = input;
       if (rating === null) {
-        await markWatchedApi(activeProfileId, media).then(({ state }) =>
-          applyCommunityState(state),
-        );
+        const { state: watchedState } = await markWatchedApi(token, media);
+        applyCommunityState(watchedState);
         if (typeof comment === "string" && comment.trim()) {
           const { state } = await createCommentApi(
-            activeProfileId,
+            token,
             media,
             comment.trim(),
           );
@@ -166,72 +144,64 @@ function CollectionProvider({ children }: { children: ReactNode }) {
         }
         return;
       }
-      const { state } = await upsertRatingApi({
-        profileId: activeProfileId,
+      const { state } = await upsertRatingApi(token, {
         media,
         rating,
         comment,
       });
       applyCommunityState(state);
     },
-    [activeProfileId, applyCommunityState],
+    [getAuthToken, applyCommunityState],
   );
 
   const deleteRating = useCallback(
     async (mediaType: MediaType, mediaId: number) => {
-      if (!activeProfileId) return;
-      const { state } = await deleteRatingApi(
-        activeProfileId,
-        mediaType,
-        mediaId,
-      );
+      const token = await getAuthToken();
+      if (!token) return;
+      const { state } = await deleteRatingApi(token, mediaType, mediaId);
       applyCommunityState(state);
     },
-    [activeProfileId, applyCommunityState],
+    [getAuthToken, applyCommunityState],
   );
 
   const removeFromWatched = useCallback(
     async (mediaType: MediaType, mediaId: number) => {
-      if (!activeProfileId) return;
-      const { state } = await removeWatchedApi(
-        activeProfileId,
-        mediaType,
-        mediaId,
-      );
+      const token = await getAuthToken();
+      if (!token) return;
+      const { state } = await removeWatchedApi(token, mediaType, mediaId);
       applyCommunityState(state);
     },
-    [activeProfileId, applyCommunityState],
+    [getAuthToken, applyCommunityState],
   );
 
   const addComment = useCallback(
     async (media: IMediaSnapshot, text: string) => {
-      if (!activeProfileId) return;
-      const { state } = await createCommentApi(activeProfileId, media, text);
+      const token = await getAuthToken();
+      if (!token) return;
+      const { state } = await createCommentApi(token, media, text);
       applyCommunityState(state);
     },
-    [activeProfileId, applyCommunityState],
+    [getAuthToken, applyCommunityState],
   );
 
   const updateComment = useCallback(
     async (commentId: string, text: string) => {
-      if (!activeProfileId) return;
-      const { state } = await updateCommentApi(
-        commentId,
-        activeProfileId,
-        text,
-      );
+      const token = await getAuthToken();
+      if (!token) return;
+      const { state } = await updateCommentApi(token, commentId, text);
       applyCommunityState(state);
     },
-    [activeProfileId, applyCommunityState],
+    [getAuthToken, applyCommunityState],
   );
 
   const deleteComment = useCallback(
     async (commentId: string) => {
-      if (!activeProfileId) return;
-      const { state } = await deleteCommentApi(commentId, activeProfileId);
+      const token = await getAuthToken();
+      if (!token) return;
+      const { state } = await deleteCommentApi(token, commentId);
       applyCommunityState(state);
     },
-    [activeProfileId, applyCommunityState],
+    [getAuthToken, applyCommunityState],
   );
 
   const watchedEntries = useMemo(
@@ -330,7 +300,6 @@ function CollectionProvider({ children }: { children: ReactNode }) {
       getEntry,
       getGlobalRating,
       getCommentsForMedia,
-      getProfileCounts,
       markAsWatched,
       rateMedia,
       deleteRating,
@@ -353,7 +322,6 @@ function CollectionProvider({ children }: { children: ReactNode }) {
       getEntry,
       getGlobalRating,
       getCommentsForMedia,
-      getProfileCounts,
       markAsWatched,
       rateMedia,
       deleteRating,

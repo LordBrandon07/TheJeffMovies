@@ -1,3 +1,7 @@
 import type { Plugin } from "vite";
 
-export function localApiPlugin(): Plugin;
+export interface ILocalApiPluginOptions {
+  clerkSecretKey?: string;
+}
+
+export function localApiPlugin(options?: ILocalApiPluginOptions): Plugin;

@@ -64,7 +64,7 @@ function Ranking() {
       scope={scope}
       onScopeChange={setScope}
       hasActiveProfile={Boolean(activeProfile)}
-      onGoToProfiles={() => navigate("/profiles")}
+      onGoToProfiles={() => navigate("/profile")}
       onExploreCatalog={() => navigate("/")}
       onGoToPending={() => navigate("/collection?tab=pending-rating")}
       order={order}

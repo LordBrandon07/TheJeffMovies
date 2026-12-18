@@ -229,7 +229,7 @@ const StyledInteractionCard = styled.section`
 `;
 
 const StyledGlobalCard = styled(StyledInteractionCard)`
-  border-color: rgba(245, 179, 1, 0.45);
+  border-color: ${colors.accentPrimary};
   background: linear-gradient(
     145deg,
     ${colors.accentSoft} 0%,
@@ -290,7 +290,7 @@ const StyledBigScore = styled.div<{ $variant?: "global" | "personal" }>`
     $variant === "global" ? colors.accentSoft : colors.bgPrimary};
   border: 1px solid
     ${({ $variant }) =>
-      $variant === "global" ? "rgba(245, 179, 1, 0.5)" : colors.borderStrong};
+      $variant === "global" ? colors.accentPrimary : colors.borderStrong};
 
   strong {
     font-family: "Outfit", sans-serif;

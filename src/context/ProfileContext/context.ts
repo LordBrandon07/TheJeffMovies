@@ -4,20 +4,16 @@ import type { ICommunityState } from "@ptypes/collection.types";
 import type { IProfile, IProfileInput } from "@ptypes/profile.types";
 
 interface IProfileContextValue {
-  profiles: IProfile[];
   activeProfile: IProfile | null;
+  clerkEmail: string;
   communityState: ICommunityState;
   isHydrated: boolean;
-  isCreateModalOpen: boolean;
   syncError: string | null;
-  openCreateModal: () => void;
-  closeCreateModal: () => void;
+  getAuthToken: () => Promise<string | null>;
   applyCommunityState: (state: ICommunityState) => void;
   refreshCommunityState: () => Promise<void>;
-  createProfile: (input: IProfileInput) => Promise<IProfile | null>;
-  updateProfile: (id: string, input: IProfileInput) => Promise<void>;
-  deleteProfile: (id: string) => Promise<void>;
-  selectProfile: (id: string) => void;
+  updateMyProfile: (input: IProfileInput) => Promise<void>;
+  signOutUser: () => Promise<void>;
 }
 
 const ProfileContext = createContext<IProfileContextValue | undefined>(

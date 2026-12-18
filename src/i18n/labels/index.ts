@@ -1,3 +1,4 @@
+import { auth } from "./auth";
 import { collection } from "./collection";
 import { common } from "./common";
 import { detail } from "./detail";
@@ -8,6 +9,7 @@ import { profiles } from "./profiles";
 import { ranking } from "./ranking";
 
 const labels = {
+  auth,
   collection,
   common,
   detail,

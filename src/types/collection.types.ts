@@ -100,8 +100,8 @@ interface ICollectionStats {
 }
 
 interface ICommunityState {
-  profiles: IProfile[];
-  watchedByProfile: Record<string, Record<string, IWatchedRecord>>;
+  currentProfile: IProfile | null;
+  watched: Record<string, IWatchedRecord>;
   ratingsByMedia: Record<string, Record<string, IRatingRecord>>;
   globalRatings: Record<string, IGlobalRatingSummary>;
   comments: IGlobalComment[];

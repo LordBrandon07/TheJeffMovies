@@ -5,33 +5,28 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useAuth, useClerk, useUser } from "@clerk/react";
 
 import type { ICommunityState } from "@ptypes/collection.types";
 import type { IProfile, IProfileInput } from "@ptypes/profile.types";
 import {
-  createProfileApi,
-  deleteProfileApi,
   fetchCommunityState,
-  migrateLegacyStorage,
-  updateProfileApi,
+  syncMyProfileApi,
+  updateMyProfileApi,
 } from "@services/api/communityApi";
-import { getActiveProfileId, saveActiveProfileId } from "@services/storage";
-import { STORAGE_KEYS } from "@services/storage/keys";
-import { readStorage } from "@services/storage/storageHelpers";
 
 import { ProfileContext, type IProfileContextValue } from "./context";
 
 const EMPTY_STATE: ICommunityState = {
-  profiles: [],
-  watchedByProfile: {},
+  currentProfile: null,
+  watched: {},
   ratingsByMedia: {},
   globalRatings: {},
   comments: [],
 };
 
-const MIGRATION_FLAG_KEY = "thejeffmovies:v2:migrated";
-
-function normalizeProfile(raw: IProfile): IProfile {
+function normalizeProfile(raw: IProfile | null): IProfile | null {
+  if (!raw) return null;
   return {
     id: raw.id,
     name: raw.name,
@@ -47,80 +42,66 @@ function normalizeProfile(raw: IProfile): IProfile {
 }
 
 function ProfileProvider({ children }: { children: ReactNode }) {
+  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const { user } = useUser();
+  const { signOut } = useClerk();
+
   const [communityState, setCommunityState] =
     useState<ICommunityState>(EMPTY_STATE);
-  const [activeProfileId, setActiveProfileId] = useState<string | null>(() =>
-    getActiveProfileId(),
-  );
   const [isHydrated, setIsHydrated] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+
+  const clerkEmail = user?.primaryEmailAddress?.emailAddress ?? "";
+  const clerkDisplayName =
+    user?.fullName ||
+    user?.username ||
+    user?.firstName ||
+    clerkEmail.split("@")[0] ||
+    "Usuario";
 
   const applyCommunityState = useCallback((next: ICommunityState) => {
-    const normalizedProfiles = next.profiles.map(normalizeProfile);
     setCommunityState({
       ...next,
-      profiles: normalizedProfiles,
-    });
-    setActiveProfileId((prevId) => {
-      const stillExists = normalizedProfiles.some((p) => p.id === prevId);
-      const resolved = stillExists
-        ? prevId
-        : (normalizedProfiles[0]?.id ?? null);
-      if (resolved !== prevId) {
-        saveActiveProfileId(resolved);
-      }
-      return resolved;
+      currentProfile: normalizeProfile(next.currentProfile),
     });
   }, []);
 
+  const getAuthToken = useCallback(async () => {
+    if (!isSignedIn) return null;
+    return getToken();
+  }, [isSignedIn, getToken]);
+
   const refreshCommunityState = useCallback(async () => {
+    if (!isSignedIn) return;
     try {
-      const fresh = await fetchCommunityState();
+      const token = await getToken();
+      const fresh = await fetchCommunityState(token);
       applyCommunityState(fresh);
       setSyncError(null);
     } catch (error) {
       setSyncError(
         error instanceof Error
           ? error.message
-          : "No se pudo sincronizar con la base de datos compartida.",
+          : "No se pudo sincronizar con la base de datos.",
       );
     }
-  }, [applyCommunityState]);
+  }, [isSignedIn, getToken, applyCommunityState]);
 
   useEffect(() => {
+    if (!isLoaded) {
+      return;
+    }
+
+    if (!isSignedIn || !user) {
+      return;
+    }
+
     let active = true;
 
-    async function hydrate() {
+    async function syncProfile() {
       try {
-        const alreadyMigrated = readStorage<boolean>(MIGRATION_FLAG_KEY, false);
-        const legacyProfiles = readStorage<IProfile[]>(
-          STORAGE_KEYS.profiles,
-          [],
-        );
-        const legacyCollections = readStorage<
-          Record<string, Record<string, object>>
-        >(STORAGE_KEYS.collections, {});
-
-        let state: ICommunityState;
-        if (
-          !alreadyMigrated &&
-          (legacyProfiles.length > 0 ||
-            Object.keys(legacyCollections).length > 0)
-        ) {
-          state = await migrateLegacyStorage({
-            profiles: legacyProfiles,
-            collections: legacyCollections,
-          });
-          try {
-            window.localStorage.setItem(MIGRATION_FLAG_KEY, "true");
-          } catch {
-            // Ignore storage errors
-          }
-        } else {
-          state = await fetchCommunityState();
-        }
-
+        const token = await getToken();
+        const { state } = await syncMyProfileApi(token, clerkDisplayName);
         if (!active) return;
         applyCommunityState(state);
         setSyncError(null);
@@ -129,96 +110,71 @@ function ProfileProvider({ children }: { children: ReactNode }) {
         setSyncError(
           error instanceof Error
             ? error.message
-            : "Error al cargar los datos compartidos.",
+            : "Error al sincronizar tu perfil con el servidor.",
         );
       } finally {
-        if (active) setIsHydrated(true);
+        if (active) {
+          setIsHydrated(true);
+        }
       }
     }
 
-    void hydrate();
+    void syncProfile();
 
     return () => {
       active = false;
     };
-  }, [applyCommunityState]);
+  }, [
+    isLoaded,
+    isSignedIn,
+    user,
+    clerkDisplayName,
+    getToken,
+    applyCommunityState,
+  ]);
 
-  const activeProfile = useMemo(
-    () =>
-      communityState.profiles.find(
-        (profile) => profile.id === activeProfileId,
-      ) ??
-      communityState.profiles[0] ??
-      null,
-    [communityState.profiles, activeProfileId],
-  );
-
-  const openCreateModal = useCallback(() => setIsCreateModalOpen(true), []);
-  const closeCreateModal = useCallback(() => setIsCreateModalOpen(false), []);
-
-  const createProfile = useCallback(
-    async (input: IProfileInput): Promise<IProfile | null> => {
-      const { profile, state } = await createProfileApi(input);
-      setActiveProfileId(profile.id);
-      saveActiveProfileId(profile.id);
+  const updateMyProfile = useCallback(
+    async (input: IProfileInput) => {
+      const token = await getToken();
+      const { state } = await updateMyProfileApi(token, input);
       applyCommunityState(state);
-      return normalizeProfile(profile);
+      setSyncError(null);
     },
-    [applyCommunityState],
+    [getToken, applyCommunityState],
   );
 
-  const updateProfile = useCallback(
-    async (id: string, input: IProfileInput): Promise<void> => {
-      const { state } = await updateProfileApi(id, input);
-      applyCommunityState(state);
-    },
-    [applyCommunityState],
-  );
-
-  const deleteProfile = useCallback(
-    async (id: string): Promise<void> => {
-      const { state } = await deleteProfileApi(id);
-      applyCommunityState(state);
-    },
-    [applyCommunityState],
-  );
-
-  const selectProfile = useCallback((id: string) => {
-    setActiveProfileId(id);
-    saveActiveProfileId(id);
-  }, []);
+  const signOutUser = useCallback(async () => {
+    await signOut({ redirectUrl: "/sign-in" });
+    setCommunityState(EMPTY_STATE);
+    setIsHydrated(false);
+    setSyncError(null);
+  }, [signOut]);
 
   const value = useMemo<IProfileContextValue>(
     () => ({
-      profiles: communityState.profiles,
-      activeProfile,
-      communityState,
-      isHydrated,
-      isCreateModalOpen,
+      activeProfile: isSignedIn ? communityState.currentProfile : null,
+      clerkEmail,
+      communityState: isSignedIn ? communityState : EMPTY_STATE,
+      isHydrated: isLoaded && (!isSignedIn || isHydrated),
       syncError,
-      openCreateModal,
-      closeCreateModal,
+      getAuthToken,
       applyCommunityState,
       refreshCommunityState,
-      createProfile,
-      updateProfile,
-      deleteProfile,
-      selectProfile,
+      updateMyProfile,
+      signOutUser,
     }),
     [
+      isLoaded,
+      isSignedIn,
       communityState,
-      activeProfile,
+      clerkEmail,
       isHydrated,
-      isCreateModalOpen,
       syncError,
-      openCreateModal,
-      closeCreateModal,
+      getAuthToken,
       applyCommunityState,
       refreshCommunityState,
-      createProfile,
-      updateProfile,
-      deleteProfile,
-      selectProfile,
+      updateMyProfile,
+      signOutUser,
     ],
   );
 
