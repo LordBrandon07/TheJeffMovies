@@ -1,0 +1,21 @@
+type MediaType = "movie" | "tv";
+
+type MediaFilter = "all" | MediaType;
+
+type CollectionTab =
+  "all-watched" | "movies" | "tv" | "pending-rating" | "unwatched";
+
+type RankingOrder = "best" | "worst";
+
+type CatalogCategory = "popular" | "upcoming";
+
+type CatalogWatchFilter = "all" | "unwatched" | "watched";
+
+export type {
+  CatalogCategory,
+  CatalogWatchFilter,
+  CollectionTab,
+  MediaFilter,
+  MediaType,
+  RankingOrder,
+};

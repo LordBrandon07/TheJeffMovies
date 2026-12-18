@@ -1,0 +1,27 @@
+const colors = {
+  bgPrimary: "#0b0e14",
+  bgSecondary: "#121722",
+  bgSurface: "#181f2e",
+  bgElevated: "#20293d",
+  bgOverlay: "rgba(7, 10, 16, 0.84)",
+  borderSubtle: "rgba(148, 163, 184, 0.14)",
+  borderStrong: "rgba(148, 163, 184, 0.28)",
+  textPrimary: "#f8fafc",
+  textSecondary: "#cbd5e1",
+  textMuted: "#94a3b8",
+  accentPrimary: "#f5b301",
+  accentHover: "#ffca2c",
+  accentSoft: "rgba(245, 179, 1, 0.14)",
+  movieBadgeBg: "rgba(59, 130, 246, 0.18)",
+  movieBadgeText: "#93c5fd",
+  tvBadgeBg: "rgba(168, 85, 247, 0.18)",
+  tvBadgeText: "#d8b4fe",
+  success: "#22c55e",
+  successSoft: "rgba(34, 197, 94, 0.14)",
+  warning: "#f59e0b",
+  warningSoft: "rgba(245, 158, 11, 0.14)",
+  danger: "#ef4444",
+  dangerSoft: "rgba(239, 68, 68, 0.14)",
+} as const;
+
+export { colors };

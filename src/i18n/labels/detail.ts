@@ -1,0 +1,48 @@
+const detail = {
+  back: "Volver",
+  originalTitle: "Título original",
+  releaseDate: "Estreno",
+  runtime: "Duración",
+  seasons: "Temporadas",
+  episodes: "Episodios",
+  status: "Estado",
+  originCountry: "País de origen",
+  originalLanguage: "Idioma original",
+  directors: "Dirección",
+  creators: "Creadores",
+  production: "Producción",
+  synopsis: "Sinopsis",
+  noSynopsis: "Este título aún no cuenta con una sinopsis en español.",
+  trailer: "Tráiler",
+  cast: "Reparto principal",
+  noCast: "No hay información de reparto disponible.",
+  recommendations: "También te podría interesar",
+  yourRatingTitle: "Tu valoración en TheJeffMovies",
+  noProfileNotice:
+    "Selecciona o crea un perfil para marcar este título como visto y asignarle tu propia calificación.",
+  selectOrCreateProfile: "Elegir o crear perfil",
+  markAsWatched: "Marcar como vista",
+  rateNow: "Calificar del 1 al 10",
+  editRating: "Editar calificación",
+  removeFromWatched: "Quitar de vistas",
+  notWatchedStatus: "Sin ver · Sin calificar",
+  watchedPendingStatus: "Vista · Pendiente de calificar",
+  watchedAtLabel: "Marcada como vista el",
+  ratedAtLabel: "Calificada el",
+  yourCommentLabel: "Tu comentario personal",
+  ratingModal: {
+    titleRate: "Calificar título",
+    titleEdit: "Editar tu calificación",
+    subtitle:
+      "Asigna una puntuación entera del 1 al 10. El comentario es completamente opcional.",
+    scoreLabel: "Tu puntuación (1 a 10)",
+    commentLabel: "Comentario personal (opcional)",
+    commentPlaceholder:
+      "¿Qué te pareció? Puedes guardar tu calificación sin escribir nada...",
+    saveRating: "Guardar calificación",
+    savePending: "Guardar solo como vista (pendiente)",
+    removeWatched: "Quitar de vistas",
+  },
+};
+
+export { detail };
