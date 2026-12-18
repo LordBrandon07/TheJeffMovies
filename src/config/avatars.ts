@@ -1,53 +1,29 @@
+import avatar1Img from "@assets/avatars/Avatar1.png";
+import avatar2Img from "@assets/avatars/Avatar2.png";
+import avatar3Img from "@assets/avatars/Avatar3.png";
+import avatar4Img from "@assets/avatars/Avatar4.png";
 import type { IAvatarPreset } from "@ptypes/profile.types";
 
 const avatarPresets: IAvatarPreset[] = [
   {
-    id: "clapper",
-    label: "Claqueta",
-    emoji: "🎬",
-    gradient: "linear-gradient(135deg, #f5b301 0%, #ea580c 100%)",
+    id: "avatar1",
+    label: "Avatar 1",
+    imageSrc: avatar1Img,
   },
   {
-    id: "popcorn",
-    label: "Crispetas",
-    emoji: "🍿",
-    gradient: "linear-gradient(135deg, #ef4444 0%, #f59e0b 100%)",
+    id: "avatar2",
+    label: "Avatar 2",
+    imageSrc: avatar2Img,
   },
   {
-    id: "projector",
-    label: "Proyector",
-    emoji: "📽️",
-    gradient: "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
+    id: "avatar3",
+    label: "Avatar 3",
+    imageSrc: avatar3Img,
   },
   {
-    id: "star",
-    label: "Estrella",
-    emoji: "⭐",
-    gradient: "linear-gradient(135deg, #eab308 0%, #ca8a04 100%)",
-  },
-  {
-    id: "ticket",
-    label: "Entrada",
-    emoji: "🎟️",
-    gradient: "linear-gradient(135deg, #a855f7 0%, #6366f1 100%)",
-  },
-  {
-    id: "masks",
-    label: "Drama",
-    emoji: "🎭",
-    gradient: "linear-gradient(135deg, #ec4899 0%, #be185d 100%)",
-  },
-  {
-    id: "camera",
-    label: "Cámara",
-    emoji: "🎥",
-    gradient: "linear-gradient(135deg, #10b981 0%, #047857 100%)",
-  },
-  {
-    id: "crown",
-    label: "VIP",
-    emoji: "👑",
-    gradient: "linear-gradient(135deg, #f59e0b 0%, #b45309 100%)",
+    id: "avatar4",
+    label: "Avatar 4",
+    imageSrc: avatar4Img,
   },
 ];
 

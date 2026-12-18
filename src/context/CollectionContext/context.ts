@@ -3,6 +3,9 @@ import { createContext, useContext } from "react";
 import type { MediaType } from "@enums/media";
 import type {
   ICollectionStats,
+  IGlobalComment,
+  IGlobalRankingItem,
+  IGlobalRatingSummary,
   IMediaSnapshot,
   IRateMediaInput,
   IUserMediaEntry,
@@ -16,14 +19,32 @@ interface ICollectionContextValue {
   pendingRating: IUserMediaEntry[];
   bestRated: IUserMediaEntry[];
   worstRated: IUserMediaEntry[];
+  globalBestRated: IGlobalRankingItem[];
+  globalWorstRated: IGlobalRankingItem[];
   stats: ICollectionStats;
   getEntry: (
     mediaType: MediaType,
     mediaId: number,
   ) => IUserMediaEntry | undefined;
-  markAsWatched: (media: IMediaSnapshot) => IUserMediaEntry | null;
-  rateMedia: (input: IRateMediaInput) => IUserMediaEntry | null;
-  removeFromWatched: (mediaType: MediaType, mediaId: number) => void;
+  getGlobalRating: (
+    mediaType: MediaType,
+    mediaId: number,
+  ) => IGlobalRatingSummary;
+  getCommentsForMedia: (
+    mediaType: MediaType,
+    mediaId: number,
+  ) => IGlobalComment[];
+  getProfileCounts: (profileId: string) => {
+    watchedCount: number;
+    ratedCount: number;
+  };
+  markAsWatched: (media: IMediaSnapshot) => Promise<void>;
+  rateMedia: (input: IRateMediaInput) => Promise<void>;
+  deleteRating: (mediaType: MediaType, mediaId: number) => Promise<void>;
+  removeFromWatched: (mediaType: MediaType, mediaId: number) => Promise<void>;
+  addComment: (media: IMediaSnapshot, text: string) => Promise<void>;
+  updateComment: (commentId: string, text: string) => Promise<void>;
+  deleteComment: (commentId: string) => Promise<void>;
 }
 
 const CollectionContext = createContext<ICollectionContextValue | undefined>(

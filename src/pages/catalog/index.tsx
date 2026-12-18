@@ -23,7 +23,7 @@ interface ICatalogPageProps {
 }
 
 function CatalogPage({ mediaType }: ICatalogPageProps) {
-  const { getEntry } = useCollection();
+  const { getEntry, watchedMovies, watchedSeries } = useCollection();
   const [category, setCategory] = useState<CatalogCategory>("popular");
   const [watchFilter, setWatchFilter] = useState<CatalogWatchFilter>("all");
   const [items, setItems] = useState<IMediaSummary[]>([]);
@@ -37,7 +37,7 @@ function CatalogPage({ mediaType }: ICatalogPageProps) {
   const missingCredentials = !hasTmdbCredentials();
 
   useEffect(() => {
-    if (missingCredentials) {
+    if (missingCredentials || watchFilter === "watched") {
       return;
     }
 
@@ -78,10 +78,11 @@ function CatalogPage({ mediaType }: ICatalogPageProps) {
       active = false;
       controller.abort();
     };
-  }, [mediaType, category, missingCredentials, reloadToken]);
+  }, [mediaType, category, watchFilter, missingCredentials, reloadToken]);
 
   const handleLoadMore = useCallback(async () => {
-    if (isLoadingMore || page >= totalPages) return;
+    if (isLoadingMore || page >= totalPages || watchFilter === "watched")
+      return;
     setIsLoadingMore(true);
     try {
       const nextPage = page + 1;
@@ -106,15 +107,34 @@ function CatalogPage({ mediaType }: ICatalogPageProps) {
     } finally {
       setIsLoadingMore(false);
     }
-  }, [isLoadingMore, page, totalPages, mediaType, category]);
+  }, [isLoadingMore, page, totalPages, mediaType, category, watchFilter]);
+
+  const watchedSummaries = useMemo<IMediaSummary[]>(() => {
+    const source = mediaType === "movie" ? watchedMovies : watchedSeries;
+    return source.map((entry) => ({
+      id: entry.mediaId,
+      mediaType: entry.mediaType,
+      title: entry.title,
+      originalTitle: entry.originalTitle,
+      overview: entry.overview,
+      posterPath: entry.posterPath,
+      backdropPath: null,
+      releaseDate: entry.releaseDate,
+      releaseYear: entry.releaseYear,
+      genreIds: [],
+      originalLanguage: entry.originalLanguage,
+    }));
+  }, [mediaType, watchedMovies, watchedSeries]);
 
   const filteredItems = useMemo(() => {
-    if (watchFilter === "all") return items;
-    return items.filter((item) => {
-      const watched = Boolean(getEntry(item.mediaType, item.id)?.watched);
-      return watchFilter === "watched" ? watched : !watched;
-    });
-  }, [items, watchFilter, getEntry]);
+    if (watchFilter === "watched") {
+      return watchedSummaries;
+    }
+    if (watchFilter === "all") {
+      return items;
+    }
+    return items.filter((item) => !getEntry(item.mediaType, item.id)?.watched);
+  }, [items, watchFilter, watchedSummaries, getEntry]);
 
   const title =
     mediaType === "movie"
@@ -135,12 +155,14 @@ function CatalogPage({ mediaType }: ICatalogPageProps) {
       watchFilter={watchFilter}
       onWatchFilterChange={setWatchFilter}
       items={filteredItems}
-      isLoading={isLoading}
+      isLoading={watchFilter === "watched" ? false : isLoading}
       isLoadingMore={isLoadingMore}
-      hasMore={page < totalPages}
+      hasMore={watchFilter === "watched" ? false : page < totalPages}
       onLoadMore={() => void handleLoadMore()}
-      errorMessage={errorMessage}
-      missingCredentials={missingCredentials}
+      errorMessage={watchFilter === "watched" ? null : errorMessage}
+      missingCredentials={
+        watchFilter === "watched" ? false : missingCredentials
+      }
       onRetry={() => setReloadToken((prev) => prev + 1)}
     />
   );

@@ -1,4 +1,5 @@
 import type { MediaType } from "@enums/media";
+import type { AvatarType, IProfile } from "@ptypes/profile.types";
 
 interface IMediaSnapshot {
   mediaId: number;
@@ -32,10 +33,61 @@ interface IUserMediaEntry {
   updatedAt: string;
 }
 
+interface IWatchedRecord {
+  profileId: string;
+  mediaKey: string;
+  media: IMediaSnapshot;
+  watchedAt: string;
+}
+
+interface IRatingRecord {
+  profileId: string;
+  mediaKey: string;
+  media: IMediaSnapshot;
+  rating: number;
+  ratedAt: string;
+  updatedAt: string;
+}
+
+interface IGlobalRatingSummary {
+  average: number | null;
+  count: number;
+  media?: IMediaSnapshot;
+}
+
+interface IGlobalRankingItem {
+  key: string;
+  mediaId: number;
+  mediaType: MediaType;
+  title: string;
+  originalTitle: string;
+  posterPath: string | null;
+  releaseYear: string;
+  releaseDate: string;
+  average: number;
+  count: number;
+}
+
+interface IGlobalComment {
+  id: string;
+  mediaKey: string;
+  mediaId: number;
+  mediaType: MediaType;
+  profileId: string;
+  authorName: string;
+  authorAvatarType: AvatarType;
+  authorAvatarId: string;
+  authorAvatarDataUrl: string | null;
+  authorRating: number | null;
+  text: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface IRateMediaInput {
   media: IMediaSnapshot;
   rating: number | null;
-  comment: string;
+  comment?: string;
 }
 
 interface ICollectionStats {
@@ -47,9 +99,23 @@ interface ICollectionStats {
   averageRating: number | null;
 }
 
+interface ICommunityState {
+  profiles: IProfile[];
+  watchedByProfile: Record<string, Record<string, IWatchedRecord>>;
+  ratingsByMedia: Record<string, Record<string, IRatingRecord>>;
+  globalRatings: Record<string, IGlobalRatingSummary>;
+  comments: IGlobalComment[];
+}
+
 export type {
   ICollectionStats,
+  ICommunityState,
+  IGlobalComment,
+  IGlobalRankingItem,
+  IGlobalRatingSummary,
   IMediaSnapshot,
   IRateMediaInput,
+  IRatingRecord,
   IUserMediaEntry,
+  IWatchedRecord,
 };

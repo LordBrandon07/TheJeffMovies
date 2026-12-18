@@ -52,7 +52,7 @@ const StyledTabButton = styled.button<{ $active: boolean }>`
   background-color: ${({ $active }) =>
     $active ? colors.accentPrimary : "transparent"};
   color: ${({ $active }) =>
-    $active ? colors.bgPrimary : colors.textSecondary};
+    $active ? colors.accentTextOn : colors.textSecondary};
 `;
 
 const StyledLoadMoreWrapper = styled.div`
@@ -86,7 +86,7 @@ const StyledErrorBox = styled.div`
   border-radius: ${radius.lg};
   background-color: ${colors.dangerSoft};
   border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fecaca;
+  color: ${colors.dangerText};
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -97,9 +97,9 @@ const StyledErrorBox = styled.div`
 const StyledRetryBtn = styled.button`
   padding: ${spacing.s075} ${spacing.s150};
   border-radius: ${radius.md};
-  border: 1px solid rgba(254, 202, 202, 0.4);
+  border: 1px solid ${colors.borderStrong};
   background: transparent;
-  color: #ffffff;
+  color: ${colors.dangerText};
   font-weight: 600;
   cursor: pointer;
 `;

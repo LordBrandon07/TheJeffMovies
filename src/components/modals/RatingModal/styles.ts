@@ -16,8 +16,8 @@ const StyledBackdrop = styled.div`
 
 const StyledDialog = styled.div`
   width: 100%;
-  max-width: 540px;
-  max-height: 90vh;
+  max-width: 560px;
+  max-height: 92vh;
   overflow-y: auto;
   border-radius: ${radius.xl};
   background-color: ${colors.bgSecondary};
@@ -25,8 +25,8 @@ const StyledDialog = styled.div`
   padding: ${spacing.s300};
   display: flex;
   flex-direction: column;
-  gap: ${spacing.s250};
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  gap: ${spacing.s200};
+  box-shadow: ${colors.cardShadow};
 `;
 
 const StyledHeader = styled.div`
@@ -104,13 +104,50 @@ const StyledCloseButton = styled.button`
 const StyledFieldGroup = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${spacing.s100};
+  gap: ${spacing.s075};
 `;
 
 const StyledLabel = styled.label`
   font-size: 0.875rem;
   font-weight: 600;
   color: ${colors.textSecondary};
+`;
+
+const StyledDecimalRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${spacing.s150};
+  flex-wrap: wrap;
+`;
+
+const StyledScoreInput = styled.input`
+  width: 120px;
+  padding: ${spacing.s100} ${spacing.s150};
+  border-radius: ${radius.md};
+  border: 2px solid ${colors.borderStrong};
+  background-color: ${colors.bgPrimary};
+  color: ${colors.textPrimary};
+  font-family: "Outfit", sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: center;
+
+  &:focus {
+    outline: none;
+    border-color: ${colors.accentPrimary};
+  }
+`;
+
+const StyledSlider = styled.input`
+  flex: 1;
+  min-width: 160px;
+  accent-color: #f5b301;
+  cursor: pointer;
+`;
+
+const StyledErrorText = styled.span`
+  font-size: 0.8125rem;
+  color: ${colors.dangerText};
 `;
 
 const StyledScoreGrid = styled.div`
@@ -127,10 +164,10 @@ const StyledScoreButton = styled.button<{
   $selected: boolean;
   $tone: "high" | "medium" | "low";
 }>`
-  height: 42px;
+  height: 38px;
   border-radius: ${radius.md};
   font-weight: 700;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   cursor: pointer;
   transition: all 0.15s ease;
   border: 1px solid
@@ -146,8 +183,7 @@ const StyledScoreButton = styled.button<{
     if ($tone === "medium") return colors.accentPrimary;
     return colors.danger;
   }};
-  color: ${({ $selected }) =>
-    $selected ? colors.bgPrimary : colors.textPrimary};
+  color: ${({ $selected }) => ($selected ? "#ffffff" : colors.textPrimary)};
 
   &:hover {
     transform: translateY(-1px);
@@ -157,7 +193,7 @@ const StyledScoreButton = styled.button<{
 
 const StyledTextarea = styled.textarea`
   width: 100%;
-  min-height: 96px;
+  min-height: 92px;
   resize: vertical;
   padding: ${spacing.s150};
   border-radius: ${radius.md};
@@ -189,7 +225,7 @@ const StyledPrimaryButton = styled.button`
   border-radius: ${radius.md};
   border: none;
   background-color: ${colors.accentPrimary};
-  color: ${colors.bgPrimary};
+  color: ${colors.accentTextOn};
   font-weight: 700;
   font-size: 0.9375rem;
   cursor: pointer;
@@ -215,7 +251,7 @@ const StyledSecondaryRow = styled.div`
 
 const StyledSecondaryButton = styled.button`
   flex: 1;
-  min-width: 140px;
+  min-width: 130px;
   padding: ${spacing.s100} ${spacing.s150};
   border-radius: ${radius.md};
   border: 1px solid ${colors.borderStrong};
@@ -236,13 +272,13 @@ const StyledDangerButton = styled.button`
   border-radius: ${radius.md};
   border: 1px solid rgba(239, 68, 68, 0.35);
   background-color: ${colors.dangerSoft};
-  color: #fca5a5;
+  color: ${colors.dangerText};
   font-weight: 600;
   font-size: 0.875rem;
   cursor: pointer;
 
   &:hover {
-    background-color: rgba(239, 68, 68, 0.25);
+    opacity: 0.9;
   }
 `;
 
@@ -251,7 +287,9 @@ export {
   StyledBackdrop,
   StyledCloseButton,
   StyledDangerButton,
+  StyledDecimalRow,
   StyledDialog,
+  StyledErrorText,
   StyledFieldGroup,
   StyledHeader,
   StyledLabel,
@@ -260,8 +298,10 @@ export {
   StyledPrimaryButton,
   StyledScoreButton,
   StyledScoreGrid,
+  StyledScoreInput,
   StyledSecondaryButton,
   StyledSecondaryRow,
+  StyledSlider,
   StyledSubtitle,
   StyledTextarea,
   StyledThumb,

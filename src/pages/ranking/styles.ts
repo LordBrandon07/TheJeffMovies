@@ -56,7 +56,7 @@ const StyledToggleButton = styled.button<{ $active: boolean }>`
   background-color: ${({ $active }) =>
     $active ? colors.accentPrimary : "transparent"};
   color: ${({ $active }) =>
-    $active ? colors.bgPrimary : colors.textSecondary};
+    $active ? colors.accentTextOn : colors.textSecondary};
 `;
 
 const StyledPendingNotice = styled.div`
@@ -69,16 +69,16 @@ const StyledPendingNotice = styled.div`
   border-radius: ${radius.lg};
   background-color: ${colors.warningSoft};
   border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #fde68a;
+  color: ${colors.warningText};
   font-size: 0.875rem;
 `;
 
 const StyledPendingLink = styled.button`
   padding: 6px 12px;
   border-radius: ${radius.md};
-  border: 1px solid rgba(245, 158, 11, 0.5);
+  border: 1px solid ${colors.warning};
   background-color: transparent;
-  color: #fef3c7;
+  color: ${colors.warningText};
   font-weight: 600;
   font-size: 0.8125rem;
   cursor: pointer;
@@ -175,6 +175,15 @@ const StyledYear = styled.span`
   color: ${colors.textMuted};
 `;
 
+const StyledYourBadge = styled.span`
+  padding: 2px 8px;
+  border-radius: ${radius.full};
+  font-size: 0.72rem;
+  font-weight: 700;
+  background-color: ${colors.accentSoft};
+  color: ${colors.accentPrimary};
+`;
+
 const StyledTitle = styled.h3`
   font-size: 1.0625rem;
   font-weight: 700;
@@ -192,10 +201,10 @@ const StyledComment = styled.p`
 
 const StyledScoreBarTrack = styled.div`
   width: 100%;
-  max-width: 220px;
+  max-width: 240px;
   height: 6px;
   border-radius: ${radius.full};
-  background-color: ${colors.bgPrimary};
+  background-color: ${colors.scoreBarBg};
   overflow: hidden;
 `;
 
@@ -217,7 +226,7 @@ const StyledScoreCol = styled.div`
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: ${spacing.s100};
+  gap: ${spacing.s075};
 
   @media (max-width: ${breakpoints.mobile}) {
     grid-column: 1 / -1;
@@ -242,10 +251,16 @@ const StyledScoreBox = styled.div<{ $tone: "high" | "medium" | "low" }>`
     return colors.dangerSoft;
   }};
   color: ${({ $tone }) => {
-    if ($tone === "high") return colors.success;
+    if ($tone === "high") return colors.successText;
     if ($tone === "medium") return colors.accentPrimary;
-    return "#fca5a5";
+    return colors.dangerText;
   }};
+`;
+
+const StyledCountLabel = styled.span`
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: ${colors.textMuted};
 `;
 
 const StyledEditBtn = styled.button`
@@ -269,6 +284,7 @@ const StyledEditBtn = styled.button`
 
 export {
   StyledComment,
+  StyledCountLabel,
   StyledEditBtn,
   StyledHeader,
   StyledInfoCol,
@@ -291,4 +307,5 @@ export {
   StyledToolbar,
   StyledTypeBadge,
   StyledYear,
+  StyledYourBadge,
 };

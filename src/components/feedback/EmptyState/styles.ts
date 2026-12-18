@@ -45,7 +45,7 @@ const StyledActionButton = styled.button`
   border-radius: ${radius.md};
   border: none;
   background-color: ${colors.accentPrimary};
-  color: ${colors.bgPrimary};
+  color: ${colors.accentTextOn};
   font-weight: 600;
   font-size: 0.9375rem;
   cursor: pointer;

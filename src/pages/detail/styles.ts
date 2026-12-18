@@ -37,7 +37,7 @@ const StyledHeroBanner = styled.section<{ $backdropUrl: string | null }>`
   background-color: ${colors.bgSecondary};
   background-image: ${({ $backdropUrl }) =>
     $backdropUrl
-      ? `linear-gradient(to right, rgba(11, 14, 20, 0.96) 25%, rgba(11, 14, 20, 0.82) 65%, rgba(11, 14, 20, 0.92) 100%), url(${$backdropUrl})`
+      ? `linear-gradient(to right, ${colors.heroOverlayStart} 25%, ${colors.heroOverlayMid} 65%, ${colors.heroOverlayEnd} 100%), url(${$backdropUrl})`
       : `linear-gradient(135deg, ${colors.bgSecondary} 0%, ${colors.bgSurface} 100%)`};
   background-size: cover;
   background-position: center;
@@ -70,7 +70,7 @@ const StyledPoster = styled.img`
   object-fit: cover;
   border-radius: ${radius.lg};
   border: 1px solid ${colors.borderStrong};
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+  box-shadow: ${colors.cardShadow};
 
   @media (max-width: ${breakpoints.mobile}) {
     max-width: 220px;
@@ -126,7 +126,8 @@ const StyledGenreChip = styled.span`
   border-radius: ${radius.full};
   font-size: 0.75rem;
   font-weight: 600;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: ${colors.bgSurface};
+  border: 1px solid ${colors.borderSubtle};
   color: ${colors.textSecondary};
 `;
 
@@ -207,6 +208,16 @@ const StyledMetaItem = styled.div`
   }
 `;
 
+const StyledScoresGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: ${spacing.s250};
+
+  @media (max-width: ${breakpoints.tablet}) {
+    grid-template-columns: 1fr;
+  }
+`;
+
 const StyledInteractionCard = styled.section`
   display: flex;
   flex-direction: column;
@@ -215,6 +226,15 @@ const StyledInteractionCard = styled.section`
   border-radius: ${radius.xl};
   background-color: ${colors.bgSecondary};
   border: 1px solid ${colors.borderStrong};
+`;
+
+const StyledGlobalCard = styled(StyledInteractionCard)`
+  border-color: rgba(245, 179, 1, 0.45);
+  background: linear-gradient(
+    145deg,
+    ${colors.accentSoft} 0%,
+    ${colors.bgSecondary} 65%
+  );
 `;
 
 const StyledInteractionHeader = styled.div`
@@ -226,7 +246,7 @@ const StyledInteractionHeader = styled.div`
 `;
 
 const StyledInteractionTitle = styled.h2`
-  font-size: 1.25rem;
+  font-size: 1.1875rem;
   font-weight: 700;
   color: ${colors.textPrimary};
 `;
@@ -247,8 +267,8 @@ const StyledStatusPill = styled.span<{
     return colors.bgSurface;
   }};
   color: ${({ $tone }) => {
-    if ($tone === "rated") return colors.success;
-    if ($tone === "pending") return colors.warning;
+    if ($tone === "rated") return colors.successText;
+    if ($tone === "pending") return colors.warningText;
     return colors.textMuted;
   }};
 `;
@@ -256,24 +276,28 @@ const StyledStatusPill = styled.span<{
 const StyledScoreShowcase = styled.div`
   display: flex;
   align-items: center;
-  gap: ${spacing.s250};
+  gap: ${spacing.s200};
   flex-wrap: wrap;
 `;
 
-const StyledBigScore = styled.div`
+const StyledBigScore = styled.div<{ $variant?: "global" | "personal" }>`
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: 6px;
   padding: ${spacing.s150} ${spacing.s250};
   border-radius: ${radius.lg};
-  background-color: ${colors.accentSoft};
-  border: 1px solid rgba(245, 179, 1, 0.4);
+  background-color: ${({ $variant }) =>
+    $variant === "global" ? colors.accentSoft : colors.bgPrimary};
+  border: 1px solid
+    ${({ $variant }) =>
+      $variant === "global" ? "rgba(245, 179, 1, 0.5)" : colors.borderStrong};
 
   strong {
     font-family: "Outfit", sans-serif;
-    font-size: 2rem;
+    font-size: 2.25rem;
     font-weight: 800;
-    color: ${colors.accentPrimary};
+    color: ${({ $variant }) =>
+      $variant === "global" ? colors.accentPrimary : colors.textPrimary};
   }
 
   span {
@@ -283,51 +307,60 @@ const StyledBigScore = styled.div`
   }
 `;
 
-const StyledCommentBox = styled.div`
-  padding: ${spacing.s200};
-  border-radius: ${radius.md};
-  background-color: ${colors.bgPrimary};
-  border: 1px solid ${colors.borderSubtle};
+const StyledScoreMeta = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  strong {
+    font-size: 0.9375rem;
+    color: ${colors.textPrimary};
+  }
 
   span {
-    display: block;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: 0.875rem;
     color: ${colors.textMuted};
-    margin-bottom: 6px;
   }
+`;
 
-  p {
-    font-size: 0.9375rem;
-    line-height: 1.55;
-    color: ${colors.textSecondary};
-  }
+const StyledNoScoreText = styled.p`
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: ${colors.textMuted};
+`;
+
+const StyledMutedCopy = styled.p`
+  color: ${colors.textSecondary};
+  font-size: 0.9375rem;
 `;
 
 const StyledActionsRow = styled.div`
   display: flex;
   align-items: center;
-  gap: ${spacing.s150};
+  gap: ${spacing.s100};
   flex-wrap: wrap;
 `;
 
 const StyledPrimaryBtn = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: ${spacing.s100};
-  padding: ${spacing.s150} ${spacing.s300};
+  gap: ${spacing.s075};
+  padding: ${spacing.s100} ${spacing.s250};
   border-radius: ${radius.md};
   border: none;
   background-color: ${colors.accentPrimary};
-  color: ${colors.bgPrimary};
+  color: ${colors.accentTextOn};
   font-weight: 700;
   font-size: 0.9375rem;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background-color: ${colors.accentHover};
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 `;
 
@@ -335,7 +368,7 @@ const StyledSecondaryBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: ${spacing.s075};
-  padding: ${spacing.s150} ${spacing.s200};
+  padding: ${spacing.s100} ${spacing.s200};
   border-radius: ${radius.md};
   border: 1px solid ${colors.borderStrong};
   background-color: ${colors.bgSurface};
@@ -353,17 +386,17 @@ const StyledDangerBtn = styled.button`
   display: inline-flex;
   align-items: center;
   gap: ${spacing.s075};
-  padding: ${spacing.s150} ${spacing.s200};
+  padding: ${spacing.s100} ${spacing.s200};
   border-radius: ${radius.md};
   border: 1px solid rgba(239, 68, 68, 0.35);
   background-color: ${colors.dangerSoft};
-  color: #fca5a5;
+  color: ${colors.dangerText};
   font-weight: 600;
   font-size: 0.875rem;
   cursor: pointer;
 
   &:hover {
-    background-color: rgba(239, 68, 68, 0.25);
+    opacity: 0.9;
   }
 `;
 
@@ -377,6 +410,112 @@ const StyledSectionTitle = styled.h2`
   font-size: 1.375rem;
   font-weight: 700;
   color: ${colors.textPrimary};
+`;
+
+const StyledCommentForm = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: ${spacing.s100};
+  padding: ${spacing.s200};
+  border-radius: ${radius.lg};
+  background-color: ${colors.bgSecondary};
+  border: 1px solid ${colors.borderStrong};
+`;
+
+const StyledCommentTextarea = styled.textarea`
+  width: 100%;
+  min-height: 84px;
+  resize: vertical;
+  padding: ${spacing.s150};
+  border-radius: ${radius.md};
+  border: 1px solid ${colors.borderStrong};
+  background-color: ${colors.bgPrimary};
+  color: ${colors.textPrimary};
+  font-size: 0.9375rem;
+  line-height: 1.5;
+
+  &:focus {
+    outline: none;
+    border-color: ${colors.accentPrimary};
+  }
+`;
+
+const StyledCommentsList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: ${spacing.s150};
+`;
+
+const StyledCommentCard = styled.article`
+  display: flex;
+  flex-direction: column;
+  gap: ${spacing.s150};
+  padding: ${spacing.s200};
+  border-radius: ${radius.lg};
+  background-color: ${colors.bgSecondary};
+  border: 1px solid ${colors.borderSubtle};
+`;
+
+const StyledCommentHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: ${spacing.s150};
+  flex-wrap: wrap;
+`;
+
+const StyledCommentAuthor = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${spacing.s150};
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  strong {
+    font-size: 0.9375rem;
+    color: ${colors.textPrimary};
+  }
+
+  span {
+    font-size: 0.75rem;
+    color: ${colors.textMuted};
+  }
+`;
+
+const StyledAuthorScorePill = styled.span<{
+  $tone: "high" | "medium" | "low" | "none";
+}>`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: ${radius.full};
+  font-size: 0.8125rem;
+  font-weight: 700;
+  border: 1px solid ${colors.borderSubtle};
+  background-color: ${({ $tone }) => {
+    if ($tone === "high") return colors.successSoft;
+    if ($tone === "medium") return colors.warningSoft;
+    if ($tone === "low") return colors.dangerSoft;
+    return colors.bgSurface;
+  }};
+  color: ${({ $tone }) => {
+    if ($tone === "high") return colors.successText;
+    if ($tone === "medium") return colors.warningText;
+    if ($tone === "low") return colors.dangerText;
+    return colors.textMuted;
+  }};
+`;
+
+const StyledCommentText = styled.p`
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: ${colors.textSecondary};
+  white-space: pre-wrap;
 `;
 
 const StyledTrailerWrapper = styled.div`
@@ -451,7 +590,7 @@ const StyledErrorBox = styled.div`
   border-radius: ${radius.lg};
   background-color: ${colors.dangerSoft};
   border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fecaca;
+  color: ${colors.dangerText};
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -461,6 +600,7 @@ const StyledErrorBox = styled.div`
 
 export {
   StyledActionsRow,
+  StyledAuthorScorePill,
   StyledBackButton,
   StyledBadgesRow,
   StyledBigScore,
@@ -469,13 +609,20 @@ export {
   StyledCastImg,
   StyledCastInfo,
   StyledCastRail,
-  StyledCommentBox,
+  StyledCommentAuthor,
+  StyledCommentCard,
+  StyledCommentForm,
+  StyledCommentHeader,
+  StyledCommentText,
+  StyledCommentTextarea,
+  StyledCommentsList,
   StyledDangerBtn,
   StyledDetail,
   StyledErrorBox,
   StyledFactItem,
   StyledFactsRow,
   StyledGenreChip,
+  StyledGlobalCard,
   StyledHeroBanner,
   StyledHeroGrid,
   StyledInteractionCard,
@@ -484,11 +631,15 @@ export {
   StyledMainInfo,
   StyledMetaGrid,
   StyledMetaItem,
+  StyledMutedCopy,
+  StyledNoScoreText,
   StyledOriginalTitle,
   StyledPoster,
   StyledPosterFallback,
   StyledPrimaryBtn,
+  StyledScoreMeta,
   StyledScoreShowcase,
+  StyledScoresGrid,
   StyledSecondaryBtn,
   StyledSectionBlock,
   StyledSectionTitle,

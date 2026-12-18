@@ -1,15 +1,21 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { Upload, X } from "lucide-react";
 
+import { ProfileAvatar } from "@components/feedback/ProfileAvatar";
 import { avatarPresets } from "@config/avatars";
 import { labels } from "@i18n/labels";
-import type { IProfile, IProfileInput } from "@ptypes/profile.types";
+import type {
+  AvatarType,
+  IProfile,
+  IProfileInput,
+} from "@ptypes/profile.types";
+import { processProfileImage } from "@utils/imageUpload";
 
 import {
-  StyledAvatarCircle,
   StyledAvatarGrid,
   StyledAvatarOption,
+  StyledAvatarThumb,
   StyledBackdrop,
   StyledCancelButton,
   StyledCloseButton,
@@ -18,10 +24,16 @@ import {
   StyledField,
   StyledFooter,
   StyledHeader,
+  StyledHint,
   StyledInput,
   StyledLabel,
+  StyledPreviewRow,
+  StyledResetPresetBtn,
   StyledSubmitButton,
   StyledTitle,
+  StyledUploadButton,
+  StyledUploadButtons,
+  StyledUploadControls,
 } from "./styles";
 
 interface IProfileFormModalProps {
@@ -43,10 +55,21 @@ function ProfileFormDialog({
   onSubmit,
 }: IProfileFormDialogProps) {
   const [name, setName] = useState(editingProfile?.name ?? "");
+  const [avatarType, setAvatarType] = useState<AvatarType>(
+    editingProfile?.avatarType === "custom" && editingProfile?.avatarDataUrl
+      ? "custom"
+      : "preset",
+  );
   const [avatarId, setAvatarId] = useState(
-    editingProfile?.avatarId ?? avatarPresets[0].id,
+    editingProfile?.avatarId && /^avatar[1-4]$/.test(editingProfile.avatarId)
+      ? editingProfile.avatarId
+      : avatarPresets[0].id,
+  );
+  const [avatarDataUrl, setAvatarDataUrl] = useState<string | null>(
+    editingProfile?.avatarDataUrl ?? null,
   );
   const [error, setError] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -60,6 +83,27 @@ function ProfileFormDialog({
     };
   }, [onClose]);
 
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setImageError(null);
+    const result = await processProfileImage(file);
+    if (!result.ok || !result.dataUrl) {
+      setImageError(result.error ?? "No se pudo cargar la imagen.");
+      return;
+    }
+    setAvatarType("custom");
+    setAvatarDataUrl(result.dataUrl);
+  };
+
+  const handleSelectPreset = (presetId: string) => {
+    setAvatarType("preset");
+    setAvatarId(presetId);
+    setImageError(null);
+  };
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = name.trim();
@@ -71,7 +115,13 @@ function ProfileFormDialog({
       setError(labels.profiles.modal.nameTooLong);
       return;
     }
-    onSubmit({ name: trimmed, avatarId });
+    onSubmit({
+      name: trimmed,
+      avatarType:
+        avatarType === "custom" && avatarDataUrl ? "custom" : "preset",
+      avatarId,
+      avatarDataUrl: avatarType === "custom" ? avatarDataUrl : null,
+    });
     onClose();
   };
 
@@ -102,6 +152,45 @@ function ProfileFormDialog({
         </StyledHeader>
 
         <StyledField>
+          <StyledLabel>{labels.profiles.modal.photoSectionLabel}</StyledLabel>
+          <StyledPreviewRow>
+            <ProfileAvatar
+              name={name || "Vista previa"}
+              avatarType={avatarType}
+              avatarId={avatarId}
+              avatarDataUrl={avatarDataUrl}
+              size={68}
+              bordered
+            />
+            <StyledUploadControls>
+              <StyledUploadButtons>
+                <StyledUploadButton>
+                  <Upload size={14} />
+                  {avatarType === "custom"
+                    ? labels.profiles.modal.changePhotoButton
+                    : labels.profiles.modal.uploadButton}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(event) => void handleFileChange(event)}
+                  />
+                </StyledUploadButton>
+                {avatarType === "custom" && (
+                  <StyledResetPresetBtn
+                    type="button"
+                    onClick={() => handleSelectPreset(avatarId)}
+                  >
+                    {labels.profiles.modal.usePresetButton}
+                  </StyledResetPresetBtn>
+                )}
+              </StyledUploadButtons>
+              <StyledHint>{labels.profiles.modal.photoHint}</StyledHint>
+              {imageError && <StyledErrorText>{imageError}</StyledErrorText>}
+            </StyledUploadControls>
+          </StyledPreviewRow>
+        </StyledField>
+
+        <StyledField>
           <StyledLabel htmlFor="profile-name">
             {labels.profiles.modal.nameLabel}
           </StyledLabel>
@@ -127,12 +216,10 @@ function ProfileFormDialog({
               <StyledAvatarOption
                 key={preset.id}
                 type="button"
-                $selected={avatarId === preset.id}
-                onClick={() => setAvatarId(preset.id)}
+                $selected={avatarType === "preset" && avatarId === preset.id}
+                onClick={() => handleSelectPreset(preset.id)}
               >
-                <StyledAvatarCircle $gradient={preset.gradient}>
-                  {preset.emoji}
-                </StyledAvatarCircle>
+                <StyledAvatarThumb src={preset.imageSrc} alt={preset.label} />
                 <span>{preset.label}</span>
               </StyledAvatarOption>
             ))}

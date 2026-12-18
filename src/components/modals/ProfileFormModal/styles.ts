@@ -16,7 +16,9 @@ const StyledBackdrop = styled.div`
 
 const StyledDialog = styled.form`
   width: 100%;
-  max-width: 480px;
+  max-width: 500px;
+  max-height: 92vh;
+  overflow-y: auto;
   border-radius: ${radius.xl};
   background-color: ${colors.bgSecondary};
   border: 1px solid ${colors.borderStrong};
@@ -24,7 +26,7 @@ const StyledDialog = styled.form`
   display: flex;
   flex-direction: column;
   gap: ${spacing.s200};
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  box-shadow: ${colors.cardShadow};
 `;
 
 const StyledHeader = styled.div`
@@ -57,6 +59,72 @@ const StyledCloseButton = styled.button`
   }
 `;
 
+const StyledPreviewRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${spacing.s200};
+  padding: ${spacing.s150};
+  border-radius: ${radius.lg};
+  background-color: ${colors.bgPrimary};
+  border: 1px solid ${colors.borderSubtle};
+`;
+
+const StyledUploadControls = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+`;
+
+const StyledUploadButtons = styled.div`
+  display: flex;
+  gap: ${spacing.s075};
+  flex-wrap: wrap;
+`;
+
+const StyledUploadButton = styled.label`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: ${radius.md};
+  border: 1px solid ${colors.borderStrong};
+  background-color: ${colors.bgSurface};
+  color: ${colors.textPrimary};
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: ${colors.accentPrimary};
+    color: ${colors.accentPrimary};
+  }
+
+  input {
+    display: none;
+  }
+`;
+
+const StyledResetPresetBtn = styled.button`
+  padding: 7px 12px;
+  border-radius: ${radius.md};
+  border: 1px solid ${colors.borderSubtle};
+  background-color: transparent;
+  color: ${colors.textMuted};
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: ${colors.textPrimary};
+  }
+`;
+
+const StyledHint = styled.span`
+  font-size: 0.75rem;
+  color: ${colors.textMuted};
+`;
+
 const StyledField = styled.div`
   display: flex;
   flex-direction: column;
@@ -86,7 +154,7 @@ const StyledInput = styled.input`
 
 const StyledErrorText = styled.span`
   font-size: 0.8125rem;
-  color: #fca5a5;
+  color: ${colors.dangerText};
 `;
 
 const StyledAvatarGrid = styled.div`
@@ -108,24 +176,23 @@ const StyledAvatarOption = styled.button<{ $selected: boolean }>`
   border: 2px solid
     ${({ $selected }) =>
       $selected ? colors.accentPrimary : colors.borderSubtle};
-  color: ${colors.textSecondary};
+  color: ${({ $selected }) =>
+    $selected ? colors.accentPrimary : colors.textSecondary};
   font-size: 0.75rem;
   font-weight: 600;
+  transition: border-color 0.15s ease;
 
   &:hover {
-    border-color: ${colors.borderStrong};
+    border-color: ${colors.accentPrimary};
   }
 `;
 
-const StyledAvatarCircle = styled.span<{ $gradient: string }>`
-  width: 42px;
-  height: 42px;
+const StyledAvatarThumb = styled.img`
+  width: 56px;
+  height: 56px;
   border-radius: ${radius.full};
-  background: ${({ $gradient }) => $gradient};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
+  object-fit: cover;
+  display: block;
 `;
 
 const StyledFooter = styled.div`
@@ -150,7 +217,7 @@ const StyledSubmitButton = styled.button`
   border-radius: ${radius.md};
   border: none;
   background-color: ${colors.accentPrimary};
-  color: ${colors.bgPrimary};
+  color: ${colors.accentTextOn};
   font-weight: 700;
   cursor: pointer;
 
@@ -160,9 +227,9 @@ const StyledSubmitButton = styled.button`
 `;
 
 export {
-  StyledAvatarCircle,
   StyledAvatarGrid,
   StyledAvatarOption,
+  StyledAvatarThumb,
   StyledBackdrop,
   StyledCancelButton,
   StyledCloseButton,
@@ -171,8 +238,14 @@ export {
   StyledField,
   StyledFooter,
   StyledHeader,
+  StyledHint,
   StyledInput,
   StyledLabel,
+  StyledPreviewRow,
+  StyledResetPresetBtn,
   StyledSubmitButton,
   StyledTitle,
+  StyledUploadButton,
+  StyledUploadButtons,
+  StyledUploadControls,
 };

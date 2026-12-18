@@ -86,7 +86,7 @@ const StyledNoticeButton = styled.button`
   border-radius: ${radius.md};
   border: none;
   background-color: ${colors.accentPrimary};
-  color: ${colors.bgPrimary};
+  color: ${colors.accentTextOn};
   font-weight: 700;
   font-size: 0.9375rem;
   cursor: pointer;
@@ -106,15 +106,15 @@ const StyledErrorBanner = styled.div`
   border-radius: ${radius.lg};
   background-color: ${colors.dangerSoft};
   border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fecaca;
+  color: ${colors.dangerText};
 `;
 
 const StyledRetryButton = styled.button`
   padding: ${spacing.s100} ${spacing.s200};
   border-radius: ${radius.md};
-  border: 1px solid rgba(254, 202, 202, 0.45);
+  border: 1px solid ${colors.borderStrong};
   background-color: transparent;
-  color: #ffffff;
+  color: ${colors.dangerText};
   font-weight: 600;
   cursor: pointer;
 

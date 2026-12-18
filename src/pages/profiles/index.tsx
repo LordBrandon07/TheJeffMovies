@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { useCollection } from "@context/CollectionContext";
 import { useProfile } from "@context/ProfileContext";
 import type { IProfile, IProfileInput } from "@ptypes/profile.types";
 
@@ -14,6 +15,7 @@ function Profiles() {
     deleteProfile,
     selectProfile,
   } = useProfile();
+  const { getProfileCounts } = useCollection();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<IProfile | null>(null);
@@ -31,15 +33,15 @@ function Profiles() {
 
   const handleSubmitProfile = (input: IProfileInput) => {
     if (editingProfile) {
-      updateProfile(editingProfile.id, input);
+      void updateProfile(editingProfile.id, input);
     } else {
-      createProfile(input);
+      void createProfile(input);
     }
   };
 
   const handleConfirmDelete = () => {
     if (!deletingProfile) return;
-    deleteProfile(deletingProfile.id);
+    void deleteProfile(deletingProfile.id);
     setDeletingProfile(null);
   };
 
@@ -47,6 +49,7 @@ function Profiles() {
     <ProfilesUI
       profiles={profiles}
       activeProfileId={activeProfile?.id ?? null}
+      getProfileCounts={getProfileCounts}
       isModalOpen={isModalOpen}
       editingProfile={editingProfile}
       deletingProfile={deletingProfile}

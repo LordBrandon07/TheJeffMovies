@@ -14,12 +14,13 @@ const StyledCard = styled(Link)`
   transition:
     transform 0.2s ease,
     border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    box-shadow 0.2s ease,
+    background-color 0.25s ease;
 
   &:hover {
     transform: translateY(-4px);
     border-color: ${colors.borderStrong};
-    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4);
+    box-shadow: ${colors.cardShadow};
   }
 `;
 
@@ -81,27 +82,23 @@ const StyledTypeBadge = styled.span<{ $mediaType: MediaType }>`
     $mediaType === "movie" ? colors.movieBadgeBg : colors.tvBadgeBg};
   color: ${({ $mediaType }) =>
     $mediaType === "movie" ? colors.movieBadgeText : colors.tvBadgeText};
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 `;
 
-const StyledScoreBadge = styled.span<{ $tone: "rated" | "pending" }>`
+const StyledGlobalScoreBadge = styled.span<{ $hasScore: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 3px 8px;
   border-radius: ${radius.sm};
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
   backdrop-filter: blur(8px);
-  background-color: ${({ $tone }) =>
-    $tone === "rated" ? "rgba(11, 14, 20, 0.88)" : "rgba(245, 158, 11, 0.22)"};
-  color: ${({ $tone }) =>
-    $tone === "rated" ? colors.accentPrimary : colors.warning};
+  background-color: ${colors.posterBadgeBg};
+  color: ${({ $hasScore }) => ($hasScore ? "#f5b301" : "#e2e8f0")};
   border: 1px solid
-    ${({ $tone }) =>
-      $tone === "rated"
-        ? "rgba(245, 179, 1, 0.45)"
-        : "rgba(245, 158, 11, 0.45)"};
+    ${({ $hasScore }) =>
+      $hasScore ? "rgba(245, 179, 1, 0.45)" : "rgba(255, 255, 255, 0.18)"};
 `;
 
 const StyledBody = styled.div`
@@ -128,7 +125,7 @@ const StyledMetaRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: ${spacing.s100};
+  gap: ${spacing.s075};
   margin-top: ${spacing.s050};
   font-size: 0.75rem;
   color: ${colors.textMuted};
@@ -136,9 +133,12 @@ const StyledMetaRow = styled.div`
 
 const StyledStatusLabel = styled.span<{ $tone: "rated" | "pending" | "none" }>`
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: ${({ $tone }) => {
-    if ($tone === "rated") return colors.success;
-    if ($tone === "pending") return colors.warning;
+    if ($tone === "rated") return colors.successText;
+    if ($tone === "pending") return colors.warningText;
     return colors.textMuted;
   }};
 `;
@@ -146,11 +146,11 @@ const StyledStatusLabel = styled.span<{ $tone: "rated" | "pending" | "none" }>`
 export {
   StyledBody,
   StyledCard,
+  StyledGlobalScoreBadge,
   StyledMetaRow,
   StyledPosterBox,
   StyledPosterFallback,
   StyledPosterImg,
-  StyledScoreBadge,
   StyledStatusLabel,
   StyledTitle,
   StyledTopBadges,

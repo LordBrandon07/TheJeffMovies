@@ -1,16 +1,15 @@
 import { CheckCircle2, Edit3, Trash2, UserPlus, Users } from "lucide-react";
 
 import { EmptyState } from "@components/feedback/EmptyState";
+import { ProfileAvatar } from "@components/feedback/ProfileAvatar";
 import { ProfileFormModal } from "@components/modals/ProfileFormModal";
 import { labels } from "@i18n/labels";
 import type { IProfile, IProfileInput } from "@ptypes/profile.types";
-import { getProfileCounts } from "@services/storage";
-import { formatShortDate, getAvatarById } from "@utils/formatters";
+import { formatShortDate } from "@utils/formatters";
 
 import {
   StyledActions,
   StyledActiveBadge,
-  StyledAvatar,
   StyledCard,
   StyledCardHeader,
   StyledConfirmActions,
@@ -30,6 +29,10 @@ import {
 interface IProfilesUIProps {
   profiles: IProfile[];
   activeProfileId: string | null;
+  getProfileCounts: (profileId: string) => {
+    watchedCount: number;
+    ratedCount: number;
+  };
   isModalOpen: boolean;
   editingProfile: IProfile | null;
   deletingProfile: IProfile | null;
@@ -46,6 +49,7 @@ interface IProfilesUIProps {
 function ProfilesUI({
   profiles,
   activeProfileId,
+  getProfileCounts,
   isModalOpen,
   editingProfile,
   deletingProfile,
@@ -83,16 +87,20 @@ function ProfilesUI({
       ) : (
         <StyledGrid>
           {profiles.map((profile) => {
-            const avatar = getAvatarById(profile.avatarId);
             const isActive = profile.id === activeProfileId;
             const counts = getProfileCounts(profile.id);
 
             return (
               <StyledCard key={profile.id} $isActive={isActive}>
                 <StyledCardHeader>
-                  <StyledAvatar $gradient={avatar.gradient}>
-                    {avatar.emoji}
-                  </StyledAvatar>
+                  <ProfileAvatar
+                    name={profile.name}
+                    avatarType={profile.avatarType}
+                    avatarId={profile.avatarId}
+                    avatarDataUrl={profile.avatarDataUrl}
+                    size={56}
+                    bordered
+                  />
                   <StyledNameBlock>
                     <h3>{profile.name}</h3>
                     <span>

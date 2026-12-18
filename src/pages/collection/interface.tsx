@@ -21,6 +21,7 @@ import type {
 } from "@ptypes/collection.types";
 import type { IMediaSummary } from "@ptypes/media.types";
 import { buildImageUrl } from "@services/tmdb";
+import { formatGlobalRating, formatPersonalRating } from "@utils/formatters";
 
 import {
   StyledCollection,
@@ -56,6 +57,7 @@ interface ICollectionUIProps {
   onOpenRatingModal: (entry: IUserMediaEntry) => void;
   onCloseRatingModal: () => void;
   onSaveRating: (rating: number | null, comment: string) => void;
+  onDeleteRating: (entry: IUserMediaEntry) => void;
   onRemoveEntry: (entry: IUserMediaEntry) => void;
 }
 
@@ -113,6 +115,7 @@ function CollectionUI({
   onOpenRatingModal,
   onCloseRatingModal,
   onSaveRating,
+  onDeleteRating,
   onRemoveEntry,
 }: ICollectionUIProps) {
   if (!hasActiveProfile) {
@@ -162,7 +165,9 @@ function CollectionUI({
         <StyledStatCard>
           <span>{labels.collection.stats.average}</span>
           <strong>
-            {stats.averageRating !== null ? `${stats.averageRating}/10` : "—"}
+            {stats.averageRating !== null
+              ? `${formatGlobalRating(stats.averageRating)}/10`
+              : "—"}
           </strong>
         </StyledStatCard>
       </StyledStatsGrid>
@@ -238,12 +243,12 @@ function CollectionUI({
                           }}
                         >
                           <Star size={14} fill="currentColor" />
-                          {entry.rating} / 10
+                          {formatPersonalRating(entry.rating)} / 10
                         </span>
                       ) : (
                         <span
                           style={{
-                            color: colors.warning,
+                            color: colors.warningText,
                             display: "inline-flex",
                             alignItems: "center",
                             gap: "4px",
@@ -296,6 +301,9 @@ function CollectionUI({
         existingEntry={editingEntry ?? undefined}
         onClose={onCloseRatingModal}
         onSave={onSaveRating}
+        onDeleteRating={
+          editingEntry ? () => onDeleteRating(editingEntry) : undefined
+        }
         onRemove={editingEntry ? () => onRemoveEntry(editingEntry) : undefined}
       />
     </StyledCollection>

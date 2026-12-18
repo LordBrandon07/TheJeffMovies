@@ -56,6 +56,22 @@ function getRatingTone(rating: number): "high" | "medium" | "low" {
   return "low";
 }
 
+function formatPersonalRating(rating: number): string {
+  const normalized = Math.round(rating * 100) / 100;
+  if (Number.isInteger(normalized)) {
+    return String(normalized);
+  }
+  return normalized.toFixed(2);
+}
+
+function formatGlobalRating(average: number): string {
+  return (Math.round(average * 100) / 100).toFixed(2);
+}
+
+function formatRatingCount(count: number): string {
+  return count === 1 ? "1 valoración" : `${count} valoraciones`;
+}
+
 function getAvatarById(avatarId: string): IAvatarPreset {
   return (
     avatarPresets.find((preset) => preset.id === avatarId) ?? avatarPresets[0]
@@ -63,6 +79,9 @@ function getAvatarById(avatarId: string): IAvatarPreset {
 }
 
 export {
+  formatGlobalRating,
+  formatPersonalRating,
+  formatRatingCount,
   formatReleaseDate,
   formatRuntime,
   formatShortDate,

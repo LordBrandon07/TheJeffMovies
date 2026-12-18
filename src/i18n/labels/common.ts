@@ -9,6 +9,9 @@ const common = {
   watched: "Vista",
   unwatched: "No vista",
   unrated: "Sin calificar",
+  noRatingsYet: "Sin calificaciones",
+  yourScore: "Tu nota",
+  globalScore: "Global",
   pendingRating: "Pendiente de calificar",
   pendingShort: "Pendiente",
   loading: "Cargando contenido...",
@@ -22,7 +25,7 @@ const common = {
   noPoster: "Sin póster",
   unknownYear: "Sin año",
   tmdbAttribution:
-    "Datos e imágenes provistos por TMDB. Las calificaciones pertenecen exclusivamente a los perfiles de TheJeffMovies.",
+    "Datos e imágenes provistos por TMDB. Las calificaciones y comentarios pertenecen exclusivamente a los perfiles de TheJeffMovies.",
 };
 
 export { common };

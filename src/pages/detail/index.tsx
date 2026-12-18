@@ -13,8 +13,18 @@ function Detail() {
   const { mediaType, id } = useParams<{ mediaType: string; id: string }>();
   const navigate = useNavigate();
   const { activeProfile, openCreateModal } = useProfile();
-  const { getEntry, markAsWatched, rateMedia, removeFromWatched } =
-    useCollection();
+  const {
+    getEntry,
+    getGlobalRating,
+    getCommentsForMedia,
+    markAsWatched,
+    rateMedia,
+    deleteRating,
+    removeFromWatched,
+    addComment,
+    updateComment,
+    deleteComment,
+  } = useCollection();
 
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
 
@@ -36,24 +46,44 @@ function Detail() {
       ? getEntry(validMediaType, numericId)
       : undefined;
 
+  const globalRating =
+    validMediaType && numericId
+      ? getGlobalRating(validMediaType, numericId)
+      : { average: null, count: 0 };
+
+  const comments =
+    validMediaType && numericId
+      ? getCommentsForMedia(validMediaType, numericId)
+      : [];
+
   const handleMarkAsWatchedAndOpenRating = () => {
     if (!detail) return;
-    markAsWatched(toMediaSnapshot(detail));
+    void markAsWatched(toMediaSnapshot(detail));
     setIsRatingModalOpen(true);
   };
 
   const handleSaveRating = (rating: number | null, comment: string) => {
     if (!detail) return;
-    rateMedia({
+    void rateMedia({
       media: toMediaSnapshot(detail),
       rating,
       comment,
     });
   };
 
+  const handleDeleteRating = () => {
+    if (!detail) return;
+    void deleteRating(detail.mediaType, detail.id);
+  };
+
   const handleRemoveFromWatched = () => {
     if (!detail) return;
-    removeFromWatched(detail.mediaType, detail.id);
+    void removeFromWatched(detail.mediaType, detail.id);
+  };
+
+  const handleAddComment = (text: string) => {
+    if (!detail) return;
+    void addComment(toMediaSnapshot(detail), text);
   };
 
   return (
@@ -64,7 +94,10 @@ function Detail() {
       errorMessage={errorMessage}
       missingCredentials={missingCredentials}
       hasActiveProfile={Boolean(activeProfile)}
+      activeProfileId={activeProfile?.id ?? null}
       entry={entry}
+      globalRating={globalRating}
+      comments={comments}
       isRatingModalOpen={isRatingModalOpen}
       onBack={() => navigate(-1)}
       onRetry={retry}
@@ -73,7 +106,11 @@ function Detail() {
       onOpenRatingModal={() => setIsRatingModalOpen(true)}
       onCloseRatingModal={() => setIsRatingModalOpen(false)}
       onSaveRating={handleSaveRating}
+      onDeleteRating={handleDeleteRating}
       onRemoveFromWatched={handleRemoveFromWatched}
+      onAddComment={handleAddComment}
+      onUpdateComment={(commentId, text) => void updateComment(commentId, text)}
+      onDeleteComment={(commentId) => void deleteComment(commentId)}
     />
   );
 }

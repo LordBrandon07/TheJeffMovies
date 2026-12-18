@@ -8,15 +8,21 @@ const StyledWrapper = styled.div`
   display: flex;
   flex-direction: column;
   background-color: ${colors.bgPrimary};
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 `;
 
 const StyledHeader = styled.header`
   position: sticky;
   top: 0;
   z-index: 100;
-  background-color: rgba(11, 14, 20, 0.88);
+  background-color: ${colors.bgHeader};
   backdrop-filter: blur(12px);
   border-bottom: 1px solid ${colors.borderSubtle};
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease;
 `;
 
 const StyledHeaderInner = styled.div`
@@ -49,8 +55,8 @@ const StyledBrandBadge = styled.span`
   width: 34px;
   height: 34px;
   border-radius: ${radius.md};
-  background: linear-gradient(135deg, ${colors.accentPrimary}, #ea580c);
-  color: ${colors.bgPrimary};
+  background: linear-gradient(135deg, #f5b301, #ea580c);
+  color: #0b0e14;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -97,33 +103,46 @@ const StyledRightActions = styled.div`
   gap: ${spacing.s100};
 `;
 
+const StyledThemeButton = styled.button`
+  width: 38px;
+  height: 38px;
+  border-radius: ${radius.full};
+  border: 1px solid ${colors.borderStrong};
+  background-color: ${colors.bgSurface};
+  color: ${colors.textPrimary};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    border-color: ${colors.accentPrimary};
+    color: ${colors.accentPrimary};
+  }
+`;
+
 const StyledProfileButton = styled(NavLink)`
   display: inline-flex;
   align-items: center;
   gap: ${spacing.s100};
-  padding: 6px ${spacing.s150} 6px 6px;
+  padding: 5px ${spacing.s150} 5px 5px;
   border-radius: ${radius.full};
   background-color: ${colors.bgSurface};
   border: 1px solid ${colors.borderStrong};
   color: ${colors.textPrimary};
   font-size: 0.875rem;
   font-weight: 600;
-  transition: border-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.2s ease;
 
   &:hover {
     border-color: ${colors.accentPrimary};
   }
-`;
-
-const StyledAvatarBubble = styled.span<{ $gradient: string }>`
-  width: 28px;
-  height: 28px;
-  border-radius: ${radius.full};
-  background: ${({ $gradient }) => $gradient};
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.9375rem;
 `;
 
 const StyledCreateProfileBtn = styled.button`
@@ -134,7 +153,7 @@ const StyledCreateProfileBtn = styled.button`
   border-radius: ${radius.full};
   border: none;
   background-color: ${colors.accentPrimary};
-  color: ${colors.bgPrimary};
+  color: ${colors.accentTextOn};
   font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
@@ -190,6 +209,7 @@ const StyledFooter = styled.footer`
   border-top: 1px solid ${colors.borderSubtle};
   background-color: ${colors.bgSecondary};
   padding: ${spacing.s250} ${spacing.s300};
+  transition: background-color 0.25s ease;
 `;
 
 const StyledFooterInner = styled.div`
@@ -205,7 +225,6 @@ const StyledFooterInner = styled.div`
 `;
 
 export {
-  StyledAvatarBubble,
   StyledBrand,
   StyledBrandAccent,
   StyledBrandBadge,
@@ -221,5 +240,6 @@ export {
   StyledNavLink,
   StyledProfileButton,
   StyledRightActions,
+  StyledThemeButton,
   StyledWrapper,
 };

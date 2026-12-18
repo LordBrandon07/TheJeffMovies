@@ -1,20 +1,25 @@
+type AvatarType = "preset" | "custom";
+
 interface IAvatarPreset {
   id: string;
   label: string;
-  emoji: string;
-  gradient: string;
+  imageSrc: string;
 }
 
 interface IProfile {
   id: string;
   name: string;
+  avatarType: AvatarType;
   avatarId: string;
+  avatarDataUrl: string | null;
   createdAt: string;
 }
 
 interface IProfileInput {
   name: string;
+  avatarType: AvatarType;
   avatarId: string;
+  avatarDataUrl: string | null;
 }
 
-export type { IAvatarPreset, IProfile, IProfileInput };
+export type { AvatarType, IAvatarPreset, IProfile, IProfileInput };

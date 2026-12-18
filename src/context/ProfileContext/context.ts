@@ -1,16 +1,22 @@
 import { createContext, useContext } from "react";
 
+import type { ICommunityState } from "@ptypes/collection.types";
 import type { IProfile, IProfileInput } from "@ptypes/profile.types";
 
 interface IProfileContextValue {
   profiles: IProfile[];
   activeProfile: IProfile | null;
+  communityState: ICommunityState;
+  isHydrated: boolean;
   isCreateModalOpen: boolean;
+  syncError: string | null;
   openCreateModal: () => void;
   closeCreateModal: () => void;
-  createProfile: (input: IProfileInput) => IProfile;
-  updateProfile: (id: string, input: IProfileInput) => void;
-  deleteProfile: (id: string) => void;
+  applyCommunityState: (state: ICommunityState) => void;
+  refreshCommunityState: () => Promise<void>;
+  createProfile: (input: IProfileInput) => Promise<IProfile | null>;
+  updateProfile: (id: string, input: IProfileInput) => Promise<void>;
+  deleteProfile: (id: string) => Promise<void>;
   selectProfile: (id: string) => void;
 }
 

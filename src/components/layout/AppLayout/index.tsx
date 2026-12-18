@@ -1,14 +1,22 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
-import { Clapperboard, Menu, UserPlus, X } from "lucide-react";
+import {
+  Clapperboard,
+  Menu,
+  Monitor,
+  Moon,
+  Sun,
+  UserPlus,
+  X,
+} from "lucide-react";
 
+import { ProfileAvatar } from "@components/feedback/ProfileAvatar";
 import { ProfileFormModal } from "@components/modals/ProfileFormModal";
 import { useProfile } from "@context/ProfileContext";
+import { useTheme } from "@context/ThemeContext";
 import { labels } from "@i18n/labels";
-import { getAvatarById } from "@utils/formatters";
 
 import {
-  StyledAvatarBubble,
   StyledBrand,
   StyledBrandAccent,
   StyledBrandBadge,
@@ -24,6 +32,7 @@ import {
   StyledNavLink,
   StyledProfileButton,
   StyledRightActions,
+  StyledThemeButton,
   StyledWrapper,
 } from "./styles";
 
@@ -43,11 +52,15 @@ function AppLayout() {
     closeCreateModal,
     createProfile,
   } = useProfile();
+  const { preference, cycleTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const activeAvatar = activeProfile
-    ? getAvatarById(activeProfile.avatarId)
-    : null;
+  const themeLabel =
+    preference === "dark"
+      ? labels.navigation.themeDark
+      : preference === "light"
+        ? labels.navigation.themeLight
+        : labels.navigation.themeAuto;
 
   return (
     <StyledWrapper>
@@ -71,14 +84,33 @@ function AppLayout() {
           </StyledNav>
 
           <StyledRightActions>
-            {activeProfile && activeAvatar ? (
+            <StyledThemeButton
+              type="button"
+              onClick={cycleTheme}
+              title={`${themeLabel} (clic para cambiar)`}
+              aria-label={themeLabel}
+            >
+              {preference === "dark" ? (
+                <Moon size={17} />
+              ) : preference === "light" ? (
+                <Sun size={17} />
+              ) : (
+                <Monitor size={17} />
+              )}
+            </StyledThemeButton>
+
+            {activeProfile ? (
               <StyledProfileButton
                 to="/profiles"
                 title={labels.navigation.activeProfileLabel}
               >
-                <StyledAvatarBubble $gradient={activeAvatar.gradient}>
-                  {activeAvatar.emoji}
-                </StyledAvatarBubble>
+                <ProfileAvatar
+                  name={activeProfile.name}
+                  avatarType={activeProfile.avatarType}
+                  avatarId={activeProfile.avatarId}
+                  avatarDataUrl={activeProfile.avatarDataUrl}
+                  size={28}
+                />
                 <span>{activeProfile.name}</span>
               </StyledProfileButton>
             ) : (
@@ -138,7 +170,9 @@ function AppLayout() {
       <ProfileFormModal
         isOpen={isCreateModalOpen}
         onClose={closeCreateModal}
-        onSubmit={createProfile}
+        onSubmit={(input) => {
+          void createProfile(input);
+        }}
       />
     </StyledWrapper>
   );

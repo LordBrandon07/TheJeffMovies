@@ -1,3 +1,4 @@
+import { useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   Calendar,
@@ -7,27 +8,40 @@ import {
   Eye,
   Film,
   Layers,
+  MessageSquare,
   Star,
   Trash2,
   UserPlus,
+  Users,
 } from "lucide-react";
 
 import { MediaSection } from "@components/cards/MediaSection";
 import { ApiSetupBanner } from "@components/feedback/ApiSetupBanner";
+import { EmptyState } from "@components/feedback/EmptyState";
+import { ProfileAvatar } from "@components/feedback/ProfileAvatar";
 import { RatingModal } from "@components/modals/RatingModal";
 import { labels } from "@i18n/labels";
-import type { IUserMediaEntry } from "@ptypes/collection.types";
+import type {
+  IGlobalComment,
+  IGlobalRatingSummary,
+  IUserMediaEntry,
+} from "@ptypes/collection.types";
 import type { IMediaDetail, IMediaSummary } from "@ptypes/media.types";
 import { buildImageUrl } from "@services/tmdb";
 import {
+  formatGlobalRating,
+  formatPersonalRating,
+  formatRatingCount,
   formatReleaseDate,
   formatRuntime,
   formatShortDate,
+  getRatingTone,
 } from "@utils/formatters";
 import { toMediaSnapshot } from "@utils/mediaKey";
 
 import {
   StyledActionsRow,
+  StyledAuthorScorePill,
   StyledBackButton,
   StyledBadgesRow,
   StyledBigScore,
@@ -36,13 +50,20 @@ import {
   StyledCastImg,
   StyledCastInfo,
   StyledCastRail,
-  StyledCommentBox,
+  StyledCommentAuthor,
+  StyledCommentCard,
+  StyledCommentForm,
+  StyledCommentHeader,
+  StyledCommentText,
+  StyledCommentTextarea,
+  StyledCommentsList,
   StyledDangerBtn,
   StyledDetail,
   StyledErrorBox,
   StyledFactItem,
   StyledFactsRow,
   StyledGenreChip,
+  StyledGlobalCard,
   StyledHeroBanner,
   StyledHeroGrid,
   StyledInteractionCard,
@@ -51,11 +72,15 @@ import {
   StyledMainInfo,
   StyledMetaGrid,
   StyledMetaItem,
+  StyledMutedCopy,
+  StyledNoScoreText,
   StyledOriginalTitle,
   StyledPoster,
   StyledPosterFallback,
   StyledPrimaryBtn,
+  StyledScoreMeta,
   StyledScoreShowcase,
+  StyledScoresGrid,
   StyledSecondaryBtn,
   StyledSectionBlock,
   StyledSectionTitle,
@@ -74,7 +99,10 @@ interface IDetailUIProps {
   errorMessage: string | null;
   missingCredentials: boolean;
   hasActiveProfile: boolean;
+  activeProfileId: string | null;
   entry?: IUserMediaEntry;
+  globalRating: IGlobalRatingSummary;
+  comments: IGlobalComment[];
   isRatingModalOpen: boolean;
   onBack: () => void;
   onRetry: () => void;
@@ -83,7 +111,11 @@ interface IDetailUIProps {
   onOpenRatingModal: () => void;
   onCloseRatingModal: () => void;
   onSaveRating: (rating: number | null, comment: string) => void;
+  onDeleteRating: () => void;
   onRemoveFromWatched: () => void;
+  onAddComment: (text: string) => void;
+  onUpdateComment: (commentId: string, text: string) => void;
+  onDeleteComment: (commentId: string) => void;
 }
 
 function DetailUI({
@@ -93,7 +125,10 @@ function DetailUI({
   errorMessage,
   missingCredentials,
   hasActiveProfile,
+  activeProfileId,
   entry,
+  globalRating,
+  comments,
   isRatingModalOpen,
   onBack,
   onRetry,
@@ -102,8 +137,16 @@ function DetailUI({
   onOpenRatingModal,
   onCloseRatingModal,
   onSaveRating,
+  onDeleteRating,
   onRemoveFromWatched,
+  onAddComment,
+  onUpdateComment,
+  onDeleteComment,
 }: IDetailUIProps) {
+  const [newCommentText, setNewCommentText] = useState("");
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingCommentText, setEditingCommentText] = useState("");
+
   if (missingCredentials) {
     return (
       <StyledDetail>
@@ -123,7 +166,7 @@ function DetailUI({
           <ArrowLeft size={16} />
           {labels.detail.back}
         </StyledBackButton>
-        <p>{labels.common.loading}</p>
+        <StyledMutedCopy>{labels.common.loading}</StyledMutedCopy>
       </StyledDetail>
     );
   }
@@ -153,8 +196,24 @@ function DetailUI({
   const userRating = entry?.rating ?? null;
   const statusTone =
     userRating !== null ? "rated" : isWatched ? "pending" : "unwatched";
-
   const snapshot = toMediaSnapshot(detail);
+
+  const handleNewCommentSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = newCommentText.trim();
+    if (!trimmed) return;
+    onAddComment(trimmed);
+    setNewCommentText("");
+  };
+
+  const handleEditCommentSubmit = (event: FormEvent, commentId: string) => {
+    event.preventDefault();
+    const trimmed = editingCommentText.trim();
+    if (!trimmed) return;
+    onUpdateComment(commentId, trimmed);
+    setEditingCommentId(null);
+    setEditingCommentText("");
+  };
 
   return (
     <StyledDetail>
@@ -268,95 +327,265 @@ function DetailUI({
         </StyledHeroGrid>
       </StyledHeroBanner>
 
-      <StyledInteractionCard>
-        <StyledInteractionHeader>
-          <StyledInteractionTitle>
-            {labels.detail.yourRatingTitle}
-          </StyledInteractionTitle>
+      <StyledScoresGrid>
+        <StyledGlobalCard>
+          <StyledInteractionHeader>
+            <StyledInteractionTitle>
+              {labels.detail.globalRatingTitle}
+            </StyledInteractionTitle>
+            <Users size={20} />
+          </StyledInteractionHeader>
 
-          <StyledStatusPill $tone={statusTone}>
-            {userRating !== null ? (
-              <>
-                <CheckCircle2 size={15} />
-                {labels.common.watched} · {userRating}/10
-              </>
-            ) : isWatched ? (
-              <>
-                <Clock size={15} />
-                {labels.detail.watchedPendingStatus}
-              </>
-            ) : (
-              labels.detail.notWatchedStatus
-            )}
-          </StyledStatusPill>
-        </StyledInteractionHeader>
+          {globalRating.average !== null && globalRating.count > 0 ? (
+            <StyledScoreShowcase>
+              <StyledBigScore $variant="global">
+                <Star size={24} fill="currentColor" />
+                <strong>{formatGlobalRating(globalRating.average)}</strong>
+                <span>/ 10</span>
+              </StyledBigScore>
+              <StyledScoreMeta>
+                <strong>{formatRatingCount(globalRating.count)}</strong>
+                <span>Promedio real de los perfiles de TheJeffMovies</span>
+              </StyledScoreMeta>
+            </StyledScoreShowcase>
+          ) : (
+            <StyledNoScoreText>
+              {labels.detail.noGlobalRatings}
+            </StyledNoScoreText>
+          )}
+        </StyledGlobalCard>
 
-        {!hasActiveProfile ? (
-          <>
-            <p style={{ color: "#cbd5e1", fontSize: "0.9375rem" }}>
-              {labels.detail.noProfileNotice}
-            </p>
+        <StyledInteractionCard>
+          <StyledInteractionHeader>
+            <StyledInteractionTitle>
+              {labels.detail.yourRatingTitle}
+            </StyledInteractionTitle>
+
+            <StyledStatusPill $tone={statusTone}>
+              {userRating !== null ? (
+                <>
+                  <CheckCircle2 size={15} />
+                  {labels.common.watched} · {formatPersonalRating(userRating)}
+                  /10
+                </>
+              ) : isWatched ? (
+                <>
+                  <Clock size={15} />
+                  {labels.detail.watchedPendingStatus}
+                </>
+              ) : (
+                labels.detail.notWatchedStatus
+              )}
+            </StyledStatusPill>
+          </StyledInteractionHeader>
+
+          {!hasActiveProfile ? (
+            <>
+              <StyledMutedCopy>{labels.detail.noProfileNotice}</StyledMutedCopy>
+              <StyledActionsRow>
+                <StyledPrimaryBtn type="button" onClick={onCreateProfile}>
+                  <UserPlus size={18} />
+                  {labels.detail.selectOrCreateProfile}
+                </StyledPrimaryBtn>
+              </StyledActionsRow>
+            </>
+          ) : (
+            <>
+              {userRating !== null ? (
+                <StyledScoreShowcase>
+                  <StyledBigScore $variant="personal">
+                    <Star size={20} fill="currentColor" />
+                    <strong>{formatPersonalRating(userRating)}</strong>
+                    <span>/ 10</span>
+                  </StyledBigScore>
+                  {entry?.ratedAt && (
+                    <StyledScoreMeta>
+                      <strong>{labels.common.yourScore}</strong>
+                      <span>
+                        {labels.detail.ratedAtLabel}{" "}
+                        {formatShortDate(entry.ratedAt)}
+                      </span>
+                    </StyledScoreMeta>
+                  )}
+                </StyledScoreShowcase>
+              ) : (
+                <StyledNoScoreText>{labels.common.unrated}</StyledNoScoreText>
+              )}
+
+              <StyledActionsRow>
+                {!isWatched && (
+                  <StyledPrimaryBtn
+                    type="button"
+                    onClick={onMarkAsWatchedAndOpenRating}
+                  >
+                    <Eye size={18} />
+                    {labels.detail.markAsWatched}
+                  </StyledPrimaryBtn>
+                )}
+
+                {isWatched && (
+                  <>
+                    <StyledPrimaryBtn type="button" onClick={onOpenRatingModal}>
+                      <Edit3 size={16} />
+                      {userRating !== null
+                        ? labels.detail.editRating
+                        : labels.detail.rateNow}
+                    </StyledPrimaryBtn>
+                    {userRating !== null && (
+                      <StyledSecondaryBtn
+                        type="button"
+                        onClick={onDeleteRating}
+                      >
+                        {labels.detail.deleteRating}
+                      </StyledSecondaryBtn>
+                    )}
+                    <StyledDangerBtn
+                      type="button"
+                      onClick={onRemoveFromWatched}
+                    >
+                      <Trash2 size={16} />
+                      {labels.detail.removeFromWatched}
+                    </StyledDangerBtn>
+                  </>
+                )}
+              </StyledActionsRow>
+            </>
+          )}
+        </StyledInteractionCard>
+      </StyledScoresGrid>
+
+      <StyledSectionBlock>
+        <StyledSectionTitle>
+          {labels.detail.comments.title} ({comments.length})
+        </StyledSectionTitle>
+
+        {hasActiveProfile && (
+          <StyledCommentForm onSubmit={handleNewCommentSubmit}>
+            <StyledCommentTextarea
+              value={newCommentText}
+              onChange={(event) => setNewCommentText(event.target.value)}
+              placeholder={labels.detail.comments.addPlaceholder}
+              maxLength={1000}
+            />
             <StyledActionsRow>
-              <StyledPrimaryBtn type="button" onClick={onCreateProfile}>
-                <UserPlus size={18} />
-                {labels.detail.selectOrCreateProfile}
+              <StyledPrimaryBtn type="submit" disabled={!newCommentText.trim()}>
+                <MessageSquare size={16} />
+                {labels.detail.comments.submitButton}
               </StyledPrimaryBtn>
             </StyledActionsRow>
-          </>
-        ) : (
-          <>
-            {userRating !== null && (
-              <StyledScoreShowcase>
-                <StyledBigScore>
-                  <Star size={22} fill="currentColor" color="#f5b301" />
-                  <strong>{userRating}</strong>
-                  <span>/ 10</span>
-                </StyledBigScore>
-                {entry?.ratedAt && (
-                  <span style={{ color: "#94a3b8", fontSize: "0.875rem" }}>
-                    {labels.detail.ratedAtLabel}{" "}
-                    {formatShortDate(entry.ratedAt)}
-                  </span>
-                )}
-              </StyledScoreShowcase>
-            )}
-
-            {entry?.comment && (
-              <StyledCommentBox>
-                <span>{labels.detail.yourCommentLabel}</span>
-                <p>{entry.comment}</p>
-              </StyledCommentBox>
-            )}
-
-            <StyledActionsRow>
-              {!isWatched && (
-                <StyledPrimaryBtn
-                  type="button"
-                  onClick={onMarkAsWatchedAndOpenRating}
-                >
-                  <Eye size={18} />
-                  {labels.detail.markAsWatched}
-                </StyledPrimaryBtn>
-              )}
-
-              {isWatched && (
-                <>
-                  <StyledPrimaryBtn type="button" onClick={onOpenRatingModal}>
-                    <Edit3 size={18} />
-                    {userRating !== null
-                      ? labels.detail.editRating
-                      : labels.detail.rateNow}
-                  </StyledPrimaryBtn>
-                  <StyledDangerBtn type="button" onClick={onRemoveFromWatched}>
-                    <Trash2 size={16} />
-                    {labels.detail.removeFromWatched}
-                  </StyledDangerBtn>
-                </>
-              )}
-            </StyledActionsRow>
-          </>
+          </StyledCommentForm>
         )}
-      </StyledInteractionCard>
+
+        {comments.length === 0 ? (
+          <EmptyState
+            icon={<MessageSquare size={22} />}
+            title={labels.detail.comments.emptyTitle}
+            description={labels.detail.comments.emptyDescription}
+          />
+        ) : (
+          <StyledCommentsList>
+            {comments.map((comment) => {
+              const isOwner = activeProfileId === comment.profileId;
+              const isEditing = editingCommentId === comment.id;
+              const scoreTone =
+                comment.authorRating !== null
+                  ? getRatingTone(comment.authorRating)
+                  : "none";
+
+              return (
+                <StyledCommentCard key={comment.id}>
+                  <StyledCommentHeader>
+                    <StyledCommentAuthor>
+                      <ProfileAvatar
+                        name={comment.authorName}
+                        avatarType={comment.authorAvatarType}
+                        avatarId={comment.authorAvatarId}
+                        avatarDataUrl={comment.authorAvatarDataUrl}
+                        size={40}
+                        bordered
+                      />
+                      <div>
+                        <strong>{comment.authorName}</strong>
+                        <span>{formatShortDate(comment.updatedAt)}</span>
+                      </div>
+                    </StyledCommentAuthor>
+
+                    <StyledAuthorScorePill
+                      $tone={scoreTone}
+                      title={labels.detail.comments.authorScoreLabel}
+                    >
+                      {comment.authorRating !== null ? (
+                        <>
+                          <Star size={12} fill="currentColor" />
+                          {formatPersonalRating(comment.authorRating)} / 10
+                        </>
+                      ) : (
+                        labels.detail.comments.noScoreBadge
+                      )}
+                    </StyledAuthorScorePill>
+                  </StyledCommentHeader>
+
+                  {isEditing ? (
+                    <form
+                      onSubmit={(event) =>
+                        handleEditCommentSubmit(event, comment.id)
+                      }
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "10px",
+                      }}
+                    >
+                      <StyledCommentTextarea
+                        value={editingCommentText}
+                        onChange={(event) =>
+                          setEditingCommentText(event.target.value)
+                        }
+                        maxLength={1000}
+                      />
+                      <StyledActionsRow>
+                        <StyledPrimaryBtn type="submit">
+                          {labels.detail.comments.saveButton}
+                        </StyledPrimaryBtn>
+                        <StyledSecondaryBtn
+                          type="button"
+                          onClick={() => setEditingCommentId(null)}
+                        >
+                          {labels.common.cancel}
+                        </StyledSecondaryBtn>
+                      </StyledActionsRow>
+                    </form>
+                  ) : (
+                    <StyledCommentText>{comment.text}</StyledCommentText>
+                  )}
+
+                  {isOwner && !isEditing && (
+                    <StyledActionsRow>
+                      <StyledSecondaryBtn
+                        type="button"
+                        onClick={() => {
+                          setEditingCommentId(comment.id);
+                          setEditingCommentText(comment.text);
+                        }}
+                      >
+                        <Edit3 size={14} />
+                        {labels.detail.comments.editButton}
+                      </StyledSecondaryBtn>
+                      <StyledDangerBtn
+                        type="button"
+                        onClick={() => onDeleteComment(comment.id)}
+                      >
+                        <Trash2 size={14} />
+                        {labels.detail.comments.deleteButton}
+                      </StyledDangerBtn>
+                    </StyledActionsRow>
+                  )}
+                </StyledCommentCard>
+              );
+            })}
+          </StyledCommentsList>
+        )}
+      </StyledSectionBlock>
 
       {detail.trailer && (
         <StyledSectionBlock>
@@ -375,7 +604,7 @@ function DetailUI({
       <StyledSectionBlock>
         <StyledSectionTitle>{labels.detail.cast}</StyledSectionTitle>
         {detail.cast.length === 0 ? (
-          <p style={{ color: "#94a3b8" }}>{labels.detail.noCast}</p>
+          <StyledMutedCopy>{labels.detail.noCast}</StyledMutedCopy>
         ) : (
           <StyledCastRail>
             {detail.cast.map((member) => {
@@ -414,6 +643,7 @@ function DetailUI({
         existingEntry={entry}
         onClose={onCloseRatingModal}
         onSave={onSaveRating}
+        onDeleteRating={onDeleteRating}
         onRemove={onRemoveFromWatched}
       />
     </StyledDetail>

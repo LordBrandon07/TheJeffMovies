@@ -30,6 +30,7 @@ function Collection() {
     stats,
     getEntry,
     rateMedia,
+    deleteRating,
     removeFromWatched,
   } = useCollection();
 
@@ -84,15 +85,19 @@ function Collection() {
 
   const handleSaveRating = (rating: number | null, comment: string) => {
     if (!editingEntry) return;
-    rateMedia({
+    void rateMedia({
       media: editingEntry,
       rating,
       comment,
     });
   };
 
+  const handleDeleteRating = (entry: IUserMediaEntry) => {
+    void deleteRating(entry.mediaType, entry.mediaId);
+  };
+
   const handleRemoveEntry = (entry: IUserMediaEntry) => {
-    removeFromWatched(entry.mediaType, entry.mediaId);
+    void removeFromWatched(entry.mediaType, entry.mediaId);
   };
 
   return (
@@ -109,6 +114,7 @@ function Collection() {
       onOpenRatingModal={setEditingEntry}
       onCloseRatingModal={() => setEditingEntry(null)}
       onSaveRating={handleSaveRating}
+      onDeleteRating={handleDeleteRating}
       onRemoveEntry={handleRemoveEntry}
     />
   );

@@ -7,6 +7,8 @@ type CollectionTab =
 
 type RankingOrder = "best" | "worst";
 
+type RankingScope = "global" | "personal";
+
 type CatalogCategory = "popular" | "upcoming";
 
 type CatalogWatchFilter = "all" | "unwatched" | "watched";
@@ -18,4 +20,5 @@ export type {
   MediaFilter,
   MediaType,
   RankingOrder,
+  RankingScope,
 };

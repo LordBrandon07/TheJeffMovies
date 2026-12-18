@@ -1,4 +1,7 @@
-import type { IUserMediaEntry } from "@ptypes/collection.types";
+import type {
+  IGlobalRankingItem,
+  IUserMediaEntry,
+} from "@ptypes/collection.types";
 
 function compareTieBreak(a: IUserMediaEntry, b: IUserMediaEntry): number {
   const dateA = a.ratedAt ?? a.updatedAt;
@@ -15,7 +18,7 @@ function sortBestRated(entries: IUserMediaEntry[]): IUserMediaEntry[] {
     .slice()
     .sort((a, b) => {
       const diff = (b.rating ?? 0) - (a.rating ?? 0);
-      if (diff !== 0) {
+      if (Math.abs(diff) > 1e-6) {
         return diff;
       }
       return compareTieBreak(a, b);
@@ -28,11 +31,46 @@ function sortWorstRated(entries: IUserMediaEntry[]): IUserMediaEntry[] {
     .slice()
     .sort((a, b) => {
       const diff = (a.rating ?? 0) - (b.rating ?? 0);
-      if (diff !== 0) {
+      if (Math.abs(diff) > 1e-6) {
         return diff;
       }
       return compareTieBreak(a, b);
     });
 }
 
-export { sortBestRated, sortWorstRated };
+function sortGlobalBestRated(
+  items: IGlobalRankingItem[],
+): IGlobalRankingItem[] {
+  return items.slice().sort((a, b) => {
+    const diff = b.average - a.average;
+    if (Math.abs(diff) > 1e-6) {
+      return diff;
+    }
+    if (b.count !== a.count) {
+      return b.count - a.count;
+    }
+    return a.title.localeCompare(b.title, "es");
+  });
+}
+
+function sortGlobalWorstRated(
+  items: IGlobalRankingItem[],
+): IGlobalRankingItem[] {
+  return items.slice().sort((a, b) => {
+    const diff = a.average - b.average;
+    if (Math.abs(diff) > 1e-6) {
+      return diff;
+    }
+    if (b.count !== a.count) {
+      return b.count - a.count;
+    }
+    return a.title.localeCompare(b.title, "es");
+  });
+}
+
+export {
+  sortBestRated,
+  sortGlobalBestRated,
+  sortGlobalWorstRated,
+  sortWorstRated,
+};

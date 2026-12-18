@@ -5,14 +5,17 @@ import { Film, X } from "lucide-react";
 import { labels } from "@i18n/labels";
 import type { IMediaSnapshot, IUserMediaEntry } from "@ptypes/collection.types";
 import { buildImageUrl } from "@services/tmdb";
-import { getRatingTone } from "@utils/formatters";
+import { formatPersonalRating, getRatingTone } from "@utils/formatters";
+import { parseDecimalRating } from "@utils/validation";
 
 import {
   StyledActions,
   StyledBackdrop,
   StyledCloseButton,
   StyledDangerButton,
+  StyledDecimalRow,
   StyledDialog,
+  StyledErrorText,
   StyledFieldGroup,
   StyledHeader,
   StyledLabel,
@@ -21,8 +24,10 @@ import {
   StyledPrimaryButton,
   StyledScoreButton,
   StyledScoreGrid,
+  StyledScoreInput,
   StyledSecondaryButton,
   StyledSecondaryRow,
+  StyledSlider,
   StyledSubtitle,
   StyledTextarea,
   StyledThumb,
@@ -36,6 +41,7 @@ interface IRatingModalProps {
   existingEntry?: IUserMediaEntry;
   onClose: () => void;
   onSave: (rating: number | null, comment: string) => void;
+  onDeleteRating?: () => void;
   onRemove?: () => void;
 }
 
@@ -44,6 +50,7 @@ interface IRatingModalDialogProps {
   existingEntry?: IUserMediaEntry;
   onClose: () => void;
   onSave: (rating: number | null, comment: string) => void;
+  onDeleteRating?: () => void;
   onRemove?: () => void;
 }
 
@@ -54,10 +61,12 @@ function RatingModalDialog({
   existingEntry,
   onClose,
   onSave,
+  onDeleteRating,
   onRemove,
 }: IRatingModalDialogProps) {
-  const [selectedScore, setSelectedScore] = useState<number | null>(
-    existingEntry?.rating ?? null,
+  const initialRating = existingEntry?.rating ?? null;
+  const [scoreText, setScoreText] = useState<string>(
+    initialRating !== null ? formatPersonalRating(initialRating) : "",
   );
   const [comment, setComment] = useState<string>(existingEntry?.comment ?? "");
 
@@ -72,6 +81,9 @@ function RatingModalDialog({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [onClose]);
+
+  const parsed = parseDecimalRating(scoreText);
+  const selectedScore = parsed.valid ? parsed.value : null;
 
   const posterUrl = buildImageUrl(media.posterPath, "w185");
   const isEditing = existingEntry?.rating !== null && Boolean(existingEntry);
@@ -116,17 +128,51 @@ function RatingModalDialog({
         <StyledSubtitle>{labels.detail.ratingModal.subtitle}</StyledSubtitle>
 
         <StyledFieldGroup>
-          <StyledLabel>{labels.detail.ratingModal.scoreLabel}</StyledLabel>
+          <StyledLabel htmlFor="rating-decimal-input">
+            {labels.detail.ratingModal.scoreLabel}
+          </StyledLabel>
+          <StyledDecimalRow>
+            <StyledScoreInput
+              id="rating-decimal-input"
+              type="text"
+              inputMode="decimal"
+              value={scoreText}
+              onChange={(event) => setScoreText(event.target.value)}
+              placeholder={labels.detail.ratingModal.scoreInputPlaceholder}
+            />
+            <StyledSlider
+              type="range"
+              min="1"
+              max="10"
+              step="0.05"
+              value={selectedScore ?? 5}
+              onChange={(event) => {
+                const value = Number(event.target.value);
+                setScoreText(formatPersonalRating(value));
+              }}
+              aria-label={labels.detail.ratingModal.scoreLabel}
+            />
+          </StyledDecimalRow>
+          {!parsed.valid && parsed.error && (
+            <StyledErrorText>{parsed.error}</StyledErrorText>
+          )}
+        </StyledFieldGroup>
+
+        <StyledFieldGroup>
+          <StyledLabel>
+            {labels.detail.ratingModal.quickSelectLabel}
+          </StyledLabel>
           <StyledScoreGrid>
             {SCORES.map((score) => (
               <StyledScoreButton
                 key={score}
                 type="button"
-                $selected={selectedScore === score}
-                $tone={getRatingTone(score)}
-                onClick={() =>
-                  setSelectedScore((prev) => (prev === score ? null : score))
+                $selected={
+                  selectedScore !== null &&
+                  Math.abs(selectedScore - score) < 1e-6
                 }
+                $tone={getRatingTone(score)}
+                onClick={() => setScoreText(String(score))}
               >
                 {score}
               </StyledScoreButton>
@@ -143,35 +189,49 @@ function RatingModalDialog({
             value={comment}
             onChange={(event) => setComment(event.target.value)}
             placeholder={labels.detail.ratingModal.commentPlaceholder}
-            maxLength={500}
+            maxLength={1000}
           />
         </StyledFieldGroup>
 
         <StyledActions>
           <StyledPrimaryButton
             type="button"
-            disabled={selectedScore === null}
+            disabled={!parsed.valid || selectedScore === null}
             onClick={() => {
-              if (selectedScore !== null) {
+              if (parsed.valid && selectedScore !== null) {
                 onSave(selectedScore, comment);
                 onClose();
               }
             }}
           >
             {labels.detail.ratingModal.saveRating}
-            {selectedScore !== null ? ` (${selectedScore}/10)` : ""}
+            {selectedScore !== null
+              ? ` (${formatPersonalRating(selectedScore)}/10)`
+              : ""}
           </StyledPrimaryButton>
 
           <StyledSecondaryRow>
-            <StyledSecondaryButton
-              type="button"
-              onClick={() => {
-                onSave(null, comment);
-                onClose();
-              }}
-            >
-              {labels.detail.ratingModal.savePending}
-            </StyledSecondaryButton>
+            {isEditing && onDeleteRating ? (
+              <StyledSecondaryButton
+                type="button"
+                onClick={() => {
+                  onDeleteRating();
+                  onClose();
+                }}
+              >
+                {labels.detail.ratingModal.deleteRating}
+              </StyledSecondaryButton>
+            ) : (
+              <StyledSecondaryButton
+                type="button"
+                onClick={() => {
+                  onSave(null, comment);
+                  onClose();
+                }}
+              >
+                {labels.detail.ratingModal.savePending}
+              </StyledSecondaryButton>
+            )}
 
             {existingEntry?.watched && onRemove && (
               <StyledDangerButton
@@ -202,6 +262,7 @@ function RatingModal({
   existingEntry,
   onClose,
   onSave,
+  onDeleteRating,
   onRemove,
 }: IRatingModalProps) {
   if (!isOpen || !media) {
@@ -215,6 +276,7 @@ function RatingModal({
       existingEntry={existingEntry}
       onClose={onClose}
       onSave={onSave}
+      onDeleteRating={onDeleteRating}
       onRemove={onRemove}
     />
   );

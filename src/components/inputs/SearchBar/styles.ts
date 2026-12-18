@@ -106,10 +106,11 @@ const StyledFilterPill = styled.button<{ $active: boolean }>`
   background-color: ${({ $active }) =>
     $active ? colors.accentPrimary : "transparent"};
   color: ${({ $active }) =>
-    $active ? colors.bgPrimary : colors.textSecondary};
+    $active ? colors.accentTextOn : colors.textSecondary};
 
   &:hover {
-    color: ${({ $active }) => ($active ? colors.bgPrimary : colors.textPrimary)};
+    color: ${({ $active }) =>
+      $active ? colors.accentTextOn : colors.textPrimary};
   }
 `;
 
@@ -146,7 +147,7 @@ const StyledErrorBox = styled.div`
   border-radius: ${radius.md};
   background-color: ${colors.dangerSoft};
   border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fecaca;
+  color: ${colors.dangerText};
   font-size: 0.9375rem;
 `;
 

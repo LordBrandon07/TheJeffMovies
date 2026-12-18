@@ -4,15 +4,16 @@ import { useCollection } from "@context/CollectionContext";
 import { labels } from "@i18n/labels";
 import type { IMediaSummary } from "@ptypes/media.types";
 import { buildImageUrl } from "@services/tmdb";
+import { formatGlobalRating, formatPersonalRating } from "@utils/formatters";
 
 import {
   StyledBody,
   StyledCard,
+  StyledGlobalScoreBadge,
   StyledMetaRow,
   StyledPosterBox,
   StyledPosterFallback,
   StyledPosterImg,
-  StyledScoreBadge,
   StyledStatusLabel,
   StyledTitle,
   StyledTopBadges,
@@ -24,16 +25,18 @@ interface IMediaCardProps {
 }
 
 function MediaCard({ media }: IMediaCardProps) {
-  const { getEntry } = useCollection();
+  const { getEntry, getGlobalRating } = useCollection();
   const entry = getEntry(media.mediaType, media.id);
+  const globalRating = getGlobalRating(media.mediaType, media.id);
   const posterUrl = buildImageUrl(media.posterPath, "w342");
 
   const isWatched = Boolean(entry?.watched);
-  const rating = entry?.rating ?? null;
+  const userRating = entry?.rating ?? null;
   const typeLabel =
     media.mediaType === "movie" ? labels.common.movie : labels.common.tv;
 
-  const statusTone = rating !== null ? "rated" : isWatched ? "pending" : "none";
+  const statusTone =
+    userRating !== null ? "rated" : isWatched ? "pending" : "none";
 
   return (
     <StyledCard to={`/detail/${media.mediaType}/${media.id}`}>
@@ -52,18 +55,18 @@ function MediaCard({ media }: IMediaCardProps) {
             {typeLabel}
           </StyledTypeBadge>
 
-          {rating !== null && (
-            <StyledScoreBadge $tone="rated">
-              <Star size={12} fill="currentColor" />
-              {rating}/10
-            </StyledScoreBadge>
-          )}
-
-          {rating === null && isWatched && (
-            <StyledScoreBadge $tone="pending">
-              <Clock size={12} />
-              {labels.common.pendingShort}
-            </StyledScoreBadge>
+          {globalRating.average !== null && globalRating.count > 0 ? (
+            <StyledGlobalScoreBadge
+              $hasScore
+              title={`${labels.common.globalScore}: ${formatGlobalRating(globalRating.average)} / 10 (${globalRating.count})`}
+            >
+              <Star size={11} fill="currentColor" />
+              {formatGlobalRating(globalRating.average)} ({globalRating.count})
+            </StyledGlobalScoreBadge>
+          ) : (
+            <StyledGlobalScoreBadge $hasScore={false}>
+              {labels.common.noRatingsYet}
+            </StyledGlobalScoreBadge>
           )}
         </StyledTopBadges>
       </StyledPosterBox>
@@ -73,19 +76,16 @@ function MediaCard({ media }: IMediaCardProps) {
         <StyledMetaRow>
           <span>{media.releaseYear || labels.common.unknownYear}</span>
           <StyledStatusLabel $tone={statusTone}>
-            {rating !== null ? (
-              <span
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                }}
-              >
+            {userRating !== null ? (
+              <>
                 <CheckCircle2 size={12} />
-                {labels.common.watched}
-              </span>
+                {labels.common.yourScore}: {formatPersonalRating(userRating)}
+              </>
             ) : isWatched ? (
-              labels.common.pendingShort
+              <>
+                <Clock size={12} />
+                {labels.common.pendingShort}
+              </>
             ) : (
               labels.common.unrated
             )}

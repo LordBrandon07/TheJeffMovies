@@ -42,7 +42,7 @@ const StyledNewButton = styled.button`
   border-radius: ${radius.md};
   border: none;
   background-color: ${colors.accentPrimary};
-  color: ${colors.bgPrimary};
+  color: ${colors.accentTextOn};
   font-weight: 700;
   font-size: 0.9375rem;
   cursor: pointer;
@@ -148,7 +148,7 @@ const StyledSwitchBtn = styled.button`
   border-radius: ${radius.md};
   border: none;
   background-color: ${colors.accentPrimary};
-  color: ${colors.bgPrimary};
+  color: ${colors.accentTextOn};
   font-weight: 700;
   font-size: 0.875rem;
   cursor: pointer;
@@ -169,7 +169,8 @@ const StyledIconBtn = styled.button<{ $danger?: boolean }>`
       $danger ? "rgba(239, 68, 68, 0.35)" : colors.borderStrong};
   background-color: ${({ $danger }) =>
     $danger ? colors.dangerSoft : colors.bgSurface};
-  color: ${({ $danger }) => ($danger ? "#fca5a5" : colors.textSecondary)};
+  color: ${({ $danger }) =>
+    $danger ? colors.dangerText : colors.textSecondary};
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;

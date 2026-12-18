@@ -189,7 +189,7 @@ const StyledSmallBtn = styled.button<{ $variant?: "primary" | "danger" }>`
     return colors.bgSurface;
   }};
   color: ${({ $variant }) => {
-    if ($variant === "danger") return "#fca5a5";
+    if ($variant === "danger") return colors.dangerText;
     if ($variant === "primary") return colors.accentPrimary;
     return colors.textSecondary;
   }};
