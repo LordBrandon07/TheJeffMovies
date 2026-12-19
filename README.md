@@ -26,7 +26,7 @@ VITE_TMDB_API_READ_ACCESS_TOKEN=...
 2. Copia la **Connection string (Pooled)** y agrégala como `DATABASE_URL` en `.env` (local) y en Vercel.
 3. Sube el repositorio a GitHub e impórtalo en [Vercel](https://vercel.com) (plan Hobby para uso personal).
 4. Configura las variables de entorno en Vercel: `VITE_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `DATABASE_URL` y `VITE_TMDB_API_READ_ACCESS_TOKEN`.
-5. Despliega: `vercel.json` fija la región **`iad1` (`us-east-1`)** junto a Neon y enruta `/api/*` a la función serverless `api/[...route].mjs`.
+5. Despliega: `vercel.json` fija la región **`iad1` (`us-east-1`)** junto a Neon y enruta `/api/*` a la función serverless `api/index.mjs`.
 
 ## Scripts disponibles
 

@@ -1,7 +1,7 @@
 {
   "regions": ["iad1"],
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/api/(.*)", "destination": "/api/index?__path=$1" },
     {
       "source": "/((?!api/|assets/|favicon\\.svg).*)",
       "destination": "/index.html"
